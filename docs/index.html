@@ -196,12 +196,35 @@ a.lk:hover{border-color:var(--c);transform:translateY(-3px);box-shadow:0 16px 28
 .slot svg{width:30px;height:30px;display:block;margin:0 auto 8px}
 
 /* sheets */
-.sgroup{margin-bottom:44px}
-.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:16px;padding:14px 18px;border-radius:18px;background:linear-gradient(90deg,var(--ct),transparent)}
-.shead small{color:var(--ci);font-size:14px;font-weight:600}
-.shead h3{font-size:22px;margin-top:2px}
-.count{font-size:14px;font-weight:600;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--c) 78%,#000);color:#fff}
-.count.soon{background:var(--card);color:var(--mute)}
+.pick{color:var(--mute);margin-bottom:18px}
+.scards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:620px){.scards{grid-template-columns:1fr}}
+.scard{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;gap:6px 16px;align-items:start;padding:20px 22px;border-radius:22px;background:linear-gradient(135deg,var(--ct),var(--card) 70%);border:2px solid var(--cl);border-left:8px solid var(--c);text-decoration:none;transition:transform .2s,box-shadow .2s,border-color .2s}
+a.scard:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 18px 30px -20px var(--c)}
+.scard .code{grid-column:1}
+.scard b{grid-column:1;font-family:var(--head);font-weight:500;font-size:20px;line-height:1.3}
+.scard small{grid-column:1;color:var(--mute);font-size:14px}
+.scard .n{grid-column:2;grid-row:1/span 3;align-self:center;display:grid;justify-items:center;min-width:84px;padding:10px 12px;border-radius:18px;background:color-mix(in srgb,var(--c) 80%,#000);color:#fff;font-size:13px;font-weight:600}
+.scard .n em{font-style:normal;font-family:var(--head);font-weight:500;font-size:32px;line-height:1.1}
+.scard.off{opacity:.7;border-style:dashed;border-left-style:solid}
+.scard.off .n{background:var(--card);color:var(--mute);border:2px dashed var(--cl)}
+.switch{display:flex;gap:8px;margin:0 -4px 26px;padding:4px;scrollbar-width:none}
+.switch::-webkit-scrollbar{display:none}
+.switch a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;color:var(--ci);background:var(--ct);border:2px solid var(--cl)}
+.switch a[aria-current]{color:#fff;background:color-mix(in srgb,var(--c) 80%,#000);border-color:transparent}
+.unit{font-size:20px;margin:30px 0 14px;padding-left:14px;border-left:6px solid var(--c);color:var(--ci)}
+.unit:first-child{margin-top:0}
+.wlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.wlist{grid-template-columns:1fr}}
+.wcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px 12px 12px;border-radius:20px;background:var(--card);border:2px solid var(--line);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.wcard:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 16px 28px -20px var(--c)}
+.wcard b{font-family:var(--head);font-weight:500;font-size:17px;line-height:1.35;display:block}
+.wcard small{color:var(--mute);font-size:13px}
+.num{width:66px;min-height:66px;border-radius:16px;display:grid;place-content:center;justify-items:center;text-align:center;font-family:var(--head);font-weight:500;font-size:26px;line-height:1.05;color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 85%,#000),color-mix(in srgb,var(--c) 60%,#000))}
+.num small{font-family:var(--sans);font-size:11px;font-weight:600;color:rgba(255,255,255,.85);margin-bottom:2px}
+.num.intro svg{width:28px;height:28px}
+.wcard .go{position:static;box-shadow:none;background:var(--ct)}
+.wcard:hover .go{transform:rotate(45deg)}
 .facts .btn{justify-self:start;margin-top:4px}
 .wsh{font-size:clamp(28px,4vw,42px)}
 .reader{display:grid;gap:22px;justify-items:center}
@@ -460,16 +483,18 @@ const views = {
      <div><strong>กลุ่มเรียน</strong>${esc(c.groups)}</div>
      <div><strong>เวลาเรียน</strong>${c.hrs} ชั่วโมง/ภาคเรียน</div>
      <div><strong>จำนวนหน่วย</strong>${c.units.length || '–'} หน่วย</div>
-     ${SHEETS[c.code] ? `<a class="btn" style="--c:${c.c}" href="#ws-${c.code}-${SHEETS[c.code].find(w => w.id !== '0').id}">${svg('file')}ใบงาน ${nSheets(SHEETS[c.code])} ใบ</a>` : ''}
+     ${SHEETS[c.code] ? `<a class="btn" style="--c:${c.c}" href="#sheets-${c.code}">${svg('file')}ใบงาน ${nSheets(SHEETS[c.code])} ใบ</a>` : ''}
     </div>
    </div>
   </details>`).join('')),
 
- sheets: () => page('sheets', COURSES.map(c => {
+ sheets: () => page('sheets', `<p class="pick">เลือกรายวิชา แล้วเปิดใบงานที่ต้องการ</p><div class="scards">${[...COURSES].sort((a, b) => !!SHEETS[b.code] - !!SHEETS[a.code]).map(c => {
    const list = SHEETS[c.code] || [];
-   return `<div class="sgroup" style="--c:${c.c}"><div class="shead"><div><small>${esc(c.code)} · ${esc(c.groups)}</small><h3>${esc(c.name)}</h3></div><span class="count${list.length ? '' : ' soon'}">${list.length ? nSheets(list) + ' ใบ' : 'เร็ว ๆ นี้'}</span></div>
-   ${list.length ? `<div class="links">${list.map(w => `<a class="lk" href="#ws-${c.code}-${w.id}"><span class="ico">${svg('file')}</span><span><b>${esc(w.title)}</b><small>${w.pages} หน้า</small></span><span class="tag">เปิดอ่าน</span></a>`).join('')}</div>` : `<p class="empty">ครูกำลังเพิ่มใบงานของวิชานี้</p>`}</div>`;
- }).join('')),
+   const inner = `<span class="code">${esc(c.code)} · ${c.level}</span><b>${esc(c.name)}</b><small>${esc(c.groups)}</small>`;
+   return list.length
+     ? `<a class="scard" style="--c:${c.c}" href="#sheets-${c.code}">${inner}<span class="n"><em>${nSheets(list)}</em>ใบงาน</span></a>`
+     : `<div class="scard off" style="--c:${c.c}">${inner}<span class="n">เร็ว ๆ นี้</span></div>`;
+ }).join('')}</div>`),
  exams: () => page('exams', `<div class="links">${COURSES.map(c => linkCard(c, c.exam, 'เริ่มทำข้อสอบ')).join('')}</div>`),
  works: () => page('works', gallery(WORKS)),
  innovation: () => page('innovation', gallery(INNOVATION)),
@@ -499,6 +524,39 @@ function gallery(items) {
   return `<div class="links">${items.map((w, i) => `<a class="lk" style="--c:${PAL[i % PAL.length]}" href="${esc(w.url)}" target="_blank" rel="noopener"><span class="ico">${svg('image')}</span><span><b>${esc(w.title)}</b><small>${esc(w.by)}</small></span><span class="tag">${svg('out',16)}</span></a>`).join('')}</div>`;
 }
 
+/* "ใบงานที่ 1.2 ชื่อเรื่อง" → {num:'1.2', unit:'1', name:'ชื่อเรื่อง'} */
+function sheetNo(w) {
+  const m = w.title.match(/^ใบงานที่\s*([\d.]+)\s*(.*)$/);
+  if (!m) return {num:'', unit:'', name:w.title};
+  return {num:m[1], unit:m[1].includes('.') ? m[1].split('.')[0] : '', name:m[2] || w.title};
+}
+
+function sheetList(h) {
+  const code = h.slice(7), c = COURSES.find(x => x.code === code), list = SHEETS[code] || [];
+  if (!c || !list.length) return null;
+  const card = w => {
+    const n = sheetNo(w);
+    return `<a class="wcard" href="#ws-${code}-${w.id}"><span class="num${n.num ? '' : ' intro'}">${n.num ? `<small>ใบงานที่</small>${esc(n.num)}` : svg('book')}</span><span><b>${esc(n.name)}</b><small>${w.pages} หน้า</small></span><span class="go">${svg('out')}</span></a>`;
+  };
+  let body = '', unit = null;
+  list.forEach(w => {
+    const n = sheetNo(w);
+    if (n.unit && n.unit !== unit) {
+      body += `${unit !== null ? '</div>' : ''}<h3 class="unit">หน่วยที่ ${esc(n.unit)}${c.units[n.unit - 1] ? ' ' + esc(c.units[n.unit - 1]) : ''}</h3><div class="wlist">`;
+      unit = n.unit;
+    } else if (unit === null && !body) {
+      body += '<div class="wlist">';
+      unit = '';
+    }
+    body += card(w);
+  });
+  body += '</div>';
+  const others = COURSES.filter(x => SHEETS[x.code]);
+  const switcher = `<nav class="switch scroll" aria-label="เปลี่ยนรายวิชา">${others.map(x => `<a href="#sheets-${x.code}" style="--c:${x.c}"${x.code === code ? ' aria-current="page"' : ''}>${esc(x.name)}${x.level === 'ปวส.' && others.some(o => o !== x && o.name === x.name) ? ' ปวส.' : ''}</a>`).join('')}</nav>`;
+  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / ${esc(c.name)}</div><h1 class="wsh">${esc(c.name)}</h1><p>${esc(c.code)} · ใบงาน ${nSheets(list)} ใบ · ${esc(c.groups)}</p>`, 'sheets') +
+    `<section class="wrap band" style="padding-top:28px;--c:${c.c}">${switcher}${body}</section>`;
+}
+
 function viewer(h) {
   const code = h.slice(3, 13), sid = h.slice(14);
   const c = COURSES.find(x => x.code === code), list = SHEETS[code] || [];
@@ -507,7 +565,7 @@ function viewer(h) {
   const w = list[i], prev = list[i - 1], next = list[i + 1];
   const step = (x, label) => x ? `<a class="btn" style="--c:${c.c}" href="#ws-${code}-${x.id}">${label}</a>` : '<span></span>';
   const steps = `<div class="steps">${step(prev, '← ใบก่อนหน้า')}${step(next, 'ใบถัดไป →')}</div>`;
-  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / ${esc(c.name)}</div><h1 class="wsh">${esc(w.title)}</h1><p>${esc(c.code)} ${esc(c.name)} · ${w.pages} หน้า · ${TERM}</p>`) +
+  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / <a href="#sheets-${code}">${esc(c.name)}</a></div><h1 class="wsh">${esc(w.title)}</h1><p>${esc(c.code)} ${esc(c.name)} · ${w.pages} หน้า · ${TERM}</p>`) +
   `<section class="wrap band reader" style="padding-top:28px">${steps}
    ${Array.from({length: w.pages}, (_, p) => `<figure><img src="sheets/${code}/${w.id}-${p + 1}.webp" alt="${esc(w.title)} หน้า ${p + 1}" width="1100" height="1556" loading="${p ? 'lazy' : 'eager'}"><figcaption>หน้า ${p + 1} / ${w.pages}</figcaption></figure>`).join('')}
    ${steps}</section>`;
@@ -666,7 +724,8 @@ let visitor = store.get('kf.visitor');
 if (!/^[A-Za-z0-9_-]{8,40}$/.test(visitor || '')) { visitor = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); store.set('kf.visitor', visitor); }
 const device = matchMedia('(pointer:coarse)').matches ? 'มือถือ' : 'คอมพิวเตอร์';
 let view = null, lastInfo = null;
-function pageInfo(h, id, ws) {
+function pageInfo(h, id, ws, sl) {
+  if (sl) return {page:'รายการใบงาน', course:h.slice(7), item:''};
   if (ws) {
     const code = h.slice(3, 13), w = (SHEETS[code] || []).find(x => x.id === h.slice(14));
     return {page:'อ่านใบงาน', course:code, item:w ? w.title : ''};
@@ -694,15 +753,17 @@ addEventListener('pagehide', flushView);
 function route() {
   const h = location.hash.slice(1);
   const ws = h.startsWith('ws-') && viewer(h);
-  const id = ws ? 'sheets' : views[h] ? h : 'home';
+  const sl = h.startsWith('sheets-') && sheetList(h);
+  const id = ws || sl ? 'sheets' : views[h] ? h : 'home';
   flushView();
-  app.innerHTML = ws || views[id]();
+  app.innerHTML = ws || sl || views[id]();
   nav.querySelectorAll('a').forEach(a => a.dataset.id === id ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest', inline:'center'});
+  document.querySelector('.switch [aria-current]')?.scrollIntoView({block:'nearest', inline:'center'});
   if (h === 'timetable') document.getElementById('timetable').scrollIntoView();
-  else if (ws || views[h] || !h) scrollTo(0, 0);
-  document.title = id === 'home' ? 'ห้องเรียนครูแฟลก' : (ws ? document.querySelector('.wsh').textContent : PAGES.find(p => p.id === id).label) + ' · ห้องเรียนครูแฟลก';
-  startView(pageInfo(h, id, ws), false);
+  else if (ws || sl || views[h] || !h) scrollTo(0, 0);
+  document.title = id === 'home' ? 'ห้องเรียนครูแฟลก' : (ws ? document.querySelector('.wsh').textContent : sl ? 'ใบงาน ' + document.querySelector('.wsh').textContent : PAGES.find(p => p.id === id).label) + ' · ห้องเรียนครูแฟลก';
+  startView(pageInfo(h, id, ws, sl), false);
   if (id === 'me') { bindLogin(); if (account) loadMe(); }
 }
 paintWho();
