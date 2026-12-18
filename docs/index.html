@@ -232,6 +232,8 @@ a.scard:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 18px
 .reader img{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 44px -28px rgba(0,0,0,.4)}
 .reader figcaption{text-align:center;color:var(--mute);font-size:13px;margin-top:8px}
 .steps{width:100%;max-width:880px;display:flex;justify-content:space-between;gap:12px}
+.btn.dl{color:#fff;border-color:transparent;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 82%,#000),color-mix(in srgb,var(--c) 58%,#000));box-shadow:0 12px 22px -12px var(--c)}
+.btn.dl small{font-weight:500;opacity:.85}
 
 /* login + my scores */
 .panel{max-width:520px;margin:0 auto;padding:clamp(22px,4vw,36px);border-radius:26px;background:var(--card);border:2px solid var(--cl);box-shadow:0 24px 44px -30px var(--c)}
@@ -366,6 +368,7 @@ const I = {
  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
  out:'<path d="M7 17 17 7M7 7h10v10"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
  chart:'<path d="M3 3v18h18M8 16v-5M13 16V8M18 16v-9"/>',
  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
@@ -566,7 +569,7 @@ function viewer(h) {
   const step = (x, label) => x ? `<a class="btn" style="--c:${c.c}" href="#ws-${code}-${x.id}">${label}</a>` : '<span></span>';
   const steps = `<div class="steps">${step(prev, '← ใบก่อนหน้า')}${step(next, 'ใบถัดไป →')}</div>`;
   return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / <a href="#sheets-${code}">${esc(c.name)}</a></div><h1 class="wsh">${esc(w.title)}</h1><p>${esc(c.code)} ${esc(c.name)} · ${w.pages} หน้า · ${TERM}</p>`) +
-  `<section class="wrap band reader" style="padding-top:28px">${steps}
+  `<section class="wrap band reader" style="padding-top:28px">${w.kb ? `<a class="btn solid dl" style="--c:${c.c}" href="pdf/${code}/${w.id}.pdf" download="${esc(w.title)}.pdf" data-code="${code}" data-title="${esc(w.title)}">${svg('down')}ดาวน์โหลด PDF ไว้พิมพ์ <small>${w.kb >= 1024 ? (w.kb / 1024).toFixed(1) + ' MB' : w.kb + ' KB'}</small></a>` : ''}${steps}
    ${Array.from({length: w.pages}, (_, p) => `<figure><img src="sheets/${code}/${w.id}-${p + 1}.webp" alt="${esc(w.title)} หน้า ${p + 1}" width="1100" height="1556" loading="${p ? 'lazy' : 'eager'}"><figcaption>หน้า ${p + 1} / ${w.pages}</figcaption></figure>`).join('')}
    ${steps}</section>`;
 }
@@ -733,17 +736,24 @@ function pageInfo(h, id, ws, sl) {
   return {page: id === 'home' ? 'หน้าแรก' : PAGES.find(p => p.id === id).label, course:'', item:''};
 }
 function startView(info, resumed) { view = {...info, resumed, since: performance.now()}; lastInfo = info; }
-function flushView() {
-  if (!view || !API) { view = null; return; }
-  const seconds = Math.round((performance.now() - view.since) / 1000);
+function sendVisit(info, seconds, resumed) {
+  if (!API) return;
   const body = JSON.stringify({action:'visit', session: account ? account.session : '', visitor, device, seconds,
-    page:view.page, course:view.course, item:view.item, resumed:view.resumed});
-  view = null;
-  if (seconds < 1) return;
+    page:info.page, course:info.course, item:info.item, resumed});
   if (!(navigator.sendBeacon && navigator.sendBeacon(API, new Blob([body], {type:'text/plain;charset=utf-8'})))) {
     fetch(API, {method:'POST', body, keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}}).catch(() => {});
   }
 }
+function flushView() {
+  if (!view) return;
+  const seconds = Math.round((performance.now() - view.since) / 1000), v = view;
+  view = null;
+  if (seconds >= 1) sendVisit(v, seconds, v.resumed);
+}
+app.addEventListener('click', e => {
+  const a = e.target.closest('a.dl');
+  if (a) sendVisit({page:'ดาวน์โหลด PDF', course:a.dataset.code, item:a.dataset.title}, 0, false);
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushView();
   else if (lastInfo && !view) startView(lastInfo, true);

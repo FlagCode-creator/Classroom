@@ -1,7 +1,7 @@
-"""Render student worksheets (never answer keys) to WebP pages + sheets.js manifest.
+"""Render student worksheets (never answer keys) to WebP pages, one PDF each, and the sheets.js manifest.
 
 Run docx2pdf.ps1 first (math .docx -> build/pdf/), then:  python build_sheets.py
-Output: ../docs/sheets/<code>/<id>-<page>.webp and ../docs/sheets.js
+Output: ../docs/sheets/<code>/<id>-<page>.webp, ../docs/pdf/<code>/<id>.pdf and ../docs/sheets.js
 """
 import glob, io, json, os, re, shutil
 import pymupdf
@@ -12,6 +12,7 @@ ROOT = os.path.dirname(HERE)                      # ...\เว็บห้อง
 SITE = os.path.join(ROOT, 'docs')
 TERM = os.path.dirname(ROOT)                      # ...\2-2569
 OUT = os.path.join(SITE, 'sheets')
+PDF = os.path.join(SITE, 'pdf')
 WIDTH = 1100                                      # rendered page width (px)
 
 def booklet(path):
@@ -66,16 +67,28 @@ def render(doc, i, dst):
     pix = page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False)
     Image.open(io.BytesIO(pix.tobytes('png'))).save(dst, 'WEBP', quality=72, method=6)
 
+def save_pdf(pages, dst):
+    """The worksheet's own pages as a stand-alone PDF for students to download and print."""
+    out = pymupdf.open()
+    for doc, i in pages:
+        out.insert_pdf(doc, from_page=i, to_page=i)
+    out.subset_fonts()                            # Word embeds whole fonts (Segoe UI Emoji alone is ~4 MB)
+    out.save(dst, garbage=4, deflate=True)
+    return os.path.getsize(dst)
+
 shutil.rmtree(OUT, ignore_errors=True)
+shutil.rmtree(PDF, ignore_errors=True)
 manifest = {}
 for code, items in COURSES.items():
     os.makedirs(os.path.join(OUT, code))
+    os.makedirs(os.path.join(PDF, code))
     manifest[code] = []
     for it in items:
         for p, (doc, i) in enumerate(it['pages'], 1):
             render(doc, i, os.path.join(OUT, code, f"{it['id']}-{p}.webp"))
-        manifest[code].append({'id': it['id'], 'title': it['title'], 'pages': len(it['pages'])})
-        print(code, it['id'], len(it['pages']), it['title'])
+        size = save_pdf(it['pages'], os.path.join(PDF, code, f"{it['id']}.pdf"))
+        manifest[code].append({'id': it['id'], 'title': it['title'], 'pages': len(it['pages']), 'kb': round(size / 1024)})
+        print(code, it['id'], len(it['pages']), round(size / 1024), 'KB', it['title'])
 
 with open(os.path.join(SITE, 'sheets.js'), 'w', encoding='utf-8') as f:
     f.write('/* สร้างอัตโนมัติจาก build/build_sheets.py — อย่าแก้ด้วยมือ */\nwindow.SHEETS = ')
