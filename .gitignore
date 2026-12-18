@@ -1,0 +1,14 @@
+# Kept on the teacher's computer only: backend code and the local test kit stay out of the public repo.
+apps-script/
+dev/
+node_modules/
+
+# Source files and intermediate PDFs (the site only needs the rendered pages in docs/sheets/).
+รูปเดิม/
+build/pdf/
+__pycache__/
+
+# Never commit student data.
+*.xlsx
+*.xls
+*.csv

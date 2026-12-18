@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ห้องเรียนครูแฟลก</title>
+<meta name="claude:search" content="เว็บห้องเรียนออนไลน์ภาษาไทยสำหรับนักเรียนอาชีวศึกษา รวมรายวิชาที่สอน โครงสร้างรายวิชา หน่วยการเรียนรู้ ใบงานที่เปิดอ่านได้ในเว็บ ข้อสอบ ผลงานนักเรียน และแหล่งเรียนรู้ ดีไซน์สีสันสดใสหลากสี มีแถบสีรุ้ง ประกายดาว คลื่น และภาพการ์ตูนสามมิติบนการ์ดเมนู แต่ละวิชามีสีประจำของตัวเอง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffdf8,#15121a);
+--soft:light-dark(#fff4e6,#1d1824);
+--card:light-dark(#ffffff,#1f1a26);
+--ink:light-dark(#24172a,#f4eef8);
+--mute:light-dark(#62566b,#b6abbf);
+--line:light-dark(#f0e3d4,#342c3e);
+--gold:light-dark(#d97706,#f2b450);
+--gold-ink:light-dark(#9a4a07,#f6c46e);
+--rainbow:linear-gradient(90deg,#f59e0b,#ef4444,#ec4899,#8b5cf6,#3b82f6,#10b981);
+--warm:linear-gradient(135deg,#c2410c,#be185d);
+--head:"Mitr","IBM Plex Sans Thai",system-ui,sans-serif;
+--sans:"IBM Plex Sans Thai",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[style*="--c"]{--ci:color-mix(in srgb,var(--c) 62%,var(--ink));--ct:color-mix(in srgb,var(--c) 14%,var(--card));--cl:color-mix(in srgb,var(--c) 32%,var(--card))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:var(--head);font-weight:500;line-height:1.25;margin:0}
+h1{font-size:clamp(34px,5.4vw,54px);line-height:1.18}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:19px}
+p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(20px,4vw)}
+.band{padding-block:clamp(40px,6vw,84px)}
+.scroll{overflow-x:auto}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+.grad{background:linear-gradient(90deg,light-dark(#c2410c,#fb923c),light-dark(#db2777,#f472b6) 50%,light-dark(#7c3aed,#a78bfa));-webkit-background-clip:text;background-clip:text;color:transparent}
+.spark{position:absolute;pointer-events:none;animation:float 7s ease-in-out infinite}
+.dot{position:absolute;border-radius:50%;pointer-events:none;animation:float 9s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px) rotate(14deg)}}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header::before{content:"";display:block;height:5px;background:var(--rainbow)}
+.bar{display:flex;align-items:center;gap:24px;min-height:68px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;flex:none}
+.mark{width:46px;height:46px;flex:none;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(190,24,93,.25))}
+.brand b{font-family:var(--head);font-weight:500;font-size:18px;display:block;line-height:1.2}
+.brand small{font-size:13px;display:block;line-height:1.3;font-weight:600;letter-spacing:.02em}
+nav{margin-inline-start:auto;display:flex;gap:4px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;text-decoration:none;font-size:15px;font-weight:500;color:var(--mute);padding:8px 14px;border-radius:999px;min-height:44px;display:flex;align-items:center;transition:color .2s,background .2s}
+nav a:hover{color:var(--ci);background:var(--ct)}
+nav a[aria-current=page]{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 80%,#000),color-mix(in srgb,var(--c) 58%,#000));box-shadow:0 6px 14px -8px var(--c)}
+.who{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 4px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;color:#fff;background:linear-gradient(135deg,#15803d,#0f766e);box-shadow:0 8px 16px -10px #15803d}
+.who i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:rgba(255,255,255,.22)}
+.who i svg{width:18px;height:18px}
+@media(max-width:960px){
+ .bar{flex-wrap:wrap;gap:0;padding-top:10px}
+ .who{margin-inline-start:auto}
+ nav{order:3;margin:0 -8px;width:calc(100% + 16px);padding-bottom:8px}
+}
+@media(max-width:400px){.who span{display:none}.who{padding:4px}}
+
+/* hero */
+.heroband{position:relative;overflow:hidden;background:
+ radial-gradient(40% 55% at 6% 18%,color-mix(in srgb,#f59e0b 26%,transparent),transparent 70%),
+ radial-gradient(36% 50% at 96% 10%,color-mix(in srgb,#ec4899 22%,transparent),transparent 70%),
+ radial-gradient(42% 55% at 72% 100%,color-mix(in srgb,#8b5cf6 22%,transparent),transparent 70%),
+ radial-gradient(32% 45% at 28% 105%,color-mix(in srgb,#10b981 18%,transparent),transparent 70%),var(--bg)}
+.heroband::before{content:"";position:absolute;inset:0;background:radial-gradient(color-mix(in srgb,var(--ink) 10%,transparent) 1.2px,transparent 1.7px) 0 0/24px 24px;mask:linear-gradient(180deg,#000,transparent 85%)}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:clamp(24px,5vw,64px);padding-block:clamp(36px,6vw,84px) clamp(56px,7vw,100px)}
+.kick{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-bottom:16px;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,#f59e0b 18%,var(--card));color:var(--gold-ink)}
+.kick::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rainbow)}
+.hero p.lead{color:var(--mute);font-size:17px;margin-top:18px;max-width:34em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips span{padding:6px 14px;border-radius:999px;background:var(--ct);color:var(--ci);font-weight:600;font-size:14px;border:1px solid var(--cl)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;border:2px solid var(--line);background:var(--card);color:var(--ink);transition:transform .2s,box-shadow .2s,border-color .2s}
+.btn.solid{background:var(--warm);color:#fff;border-color:transparent;box-shadow:0 12px 22px -12px #be185d}
+.btn[style*="--c"]{background:var(--ct);border-color:var(--cl);color:var(--ci)}
+.btn:hover{transform:translateY(-2px);border-color:var(--gold)}
+.btn svg{width:18px;height:18px}
+.artbox{position:relative;isolation:isolate}
+.artbox::before{content:"";position:absolute;inset:-6% -4% -8% 4%;z-index:-1;border-radius:42% 58% 52% 48%/50% 44% 56% 50%;background:conic-gradient(from 30deg,#f59e0b,#ec4899,#8b5cf6,#3b82f6,#10b981,#f59e0b);filter:blur(2px);opacity:.85;animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.art{width:100%;height:auto;display:block;border-radius:30px;border:6px solid var(--card);transform:rotate(-2deg);box-shadow:0 30px 60px -30px rgba(74,29,31,.55)}
+.badge{position:absolute;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:16px;background:var(--card);box-shadow:0 14px 30px -14px rgba(0,0,0,.35);font-weight:600;font-size:14px;color:var(--ci);animation:float 8s ease-in-out infinite}
+.badge svg{width:20px;height:20px}
+.badge.a{left:-4%;bottom:6%}
+.badge.b{right:-2%;top:4%;animation-delay:-3s}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:28px}.artbox{max-width:320px;margin:0 auto 12px;order:-1}.badge{font-size:13px;padding:8px 12px}}
+
+/* wave */
+.wave{display:block;width:100%;height:clamp(28px,4vw,56px);color:var(--soft);margin-top:-1px}
+.wave.up{transform:scaleY(-1);margin-bottom:-1px}
+
+/* section head */
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:30px}
+.head p{color:var(--mute);max-width:36em}
+.head h2::after{content:"";display:block;width:78px;height:6px;border-radius:6px;background:var(--rainbow);margin-top:12px}
+
+/* menu cards */
+.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.menu{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:12px 12px 18px;border:2px solid var(--cl);border-radius:24px;background:var(--card);text-decoration:none;transition:border-color .25s,transform .25s,box-shadow .25s;min-height:150px}
+.card:hover{border-color:var(--c);transform:translateY(-6px);box-shadow:0 22px 34px -20px var(--c)}
+.pic{display:block;aspect-ratio:4/3;border-radius:18px;position:relative;margin-bottom:6px;background:radial-gradient(color-mix(in srgb,var(--c) 22%,transparent) 1.3px,transparent 1.8px) 0 0/16px 16px,linear-gradient(160deg,var(--cl),var(--ct))}
+.pic img{position:absolute;inset:10%;width:80%;height:80%;object-fit:contain;transition:transform .3s;filter:drop-shadow(0 12px 12px rgba(0,0,0,.16))}
+.card:hover .pic img{transform:translateY(-6px) scale(1.06) rotate(-3deg)}
+.card b,.card .d{padding-inline:8px}
+.card b{font-family:var(--head);font-weight:500;font-size:19px;line-height:1.3;color:var(--ci)}
+.card .d{color:var(--mute);font-size:14px;line-height:1.5}
+.go{position:absolute;top:20px;right:20px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ci);box-shadow:0 6px 14px -8px rgba(0,0,0,.4);transition:transform .25s}
+.go svg{width:16px;height:16px}
+.card:hover .go{transform:rotate(45deg)}
+@media(max-width:480px){.card{padding:8px 8px 14px;border-radius:20px}.card .d{display:none}.card b{font-size:16px}.go{width:28px;height:28px;top:14px;right:14px}}
+
+/* soft band + timetable */
+.soft{position:relative;background:radial-gradient(color-mix(in srgb,var(--gold) 20%,transparent) 1.2px,transparent 1.7px) 0 0/22px 22px,var(--soft)}
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:8em minmax(0,1.4fr) minmax(0,1.3fr) 10em;gap:20px;align-items:center;padding:16px 22px;background:var(--card);border-radius:18px;border-left:8px solid var(--c);box-shadow:0 10px 24px -20px rgba(0,0,0,.4);transition:transform .2s}
+.row:hover{transform:translateX(4px)}
+.code{justify-self:start;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px;background:var(--ct);color:var(--ci)}
+.row b{font-family:var(--head);font-weight:500;font-size:17px;line-height:1.35}
+.row .g{color:var(--mute);font-size:14px}
+.hrs{font-size:14px;color:var(--mute)}
+.hrs i{display:block;height:8px;background:var(--ct);border-radius:8px;margin-top:6px;overflow:hidden}
+.hrs i::after{content:"";display:block;height:100%;width:var(--w);border-radius:8px;background:linear-gradient(90deg,var(--cl),var(--c))}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr);gap:6px}.hrs{max-width:240px;margin-top:4px}}
+
+/* promo panel */
+.promo{position:relative;overflow:hidden;border-radius:32px;padding:clamp(28px,5vw,56px);color:#fff;background:
+ radial-gradient(55% 80% at 100% 0%,rgba(236,72,153,.7),transparent 62%),
+ radial-gradient(50% 75% at 0% 100%,rgba(245,158,11,.6),transparent 62%),
+ linear-gradient(135deg,#4a1d1f,#6d1d4a 55%,#3b1a6e);box-shadow:0 30px 60px -34px #6d1d4a}
+.promo::before,.promo::after{content:"";position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.18);pointer-events:none}
+.promo::before{width:260px;height:260px;right:-60px;bottom:-120px}
+.promo::after{width:140px;height:140px;right:120px;top:-70px;border-style:dashed}
+.promo .kick{background:rgba(255,255,255,.16);color:#fde68a}
+.promo p{color:#f3e3ec}
+.split{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center}
+.promo .btn.solid{justify-self:start;background:#fde68a;color:#4a1d1f;box-shadow:0 12px 24px -12px #000}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+
+/* page title */
+.pband{position:relative;overflow:hidden;background:radial-gradient(45% 90% at 88% 40%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),radial-gradient(30% 70% at 0% 0%,color-mix(in srgb,var(--c) 16%,transparent),transparent 70%),linear-gradient(180deg,var(--ct),var(--bg))}
+.pband::before{content:"";position:absolute;inset:0;background:radial-gradient(color-mix(in srgb,var(--c) 26%,transparent) 1.2px,transparent 1.7px) 0 0/22px 22px;mask:linear-gradient(90deg,transparent,#000 60%)}
+.ptitle{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding-block:clamp(32px,5vw,60px) clamp(28px,4vw,44px)}
+.ptitle h1::after{content:"";display:block;width:78px;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--c),var(--cl));margin-top:14px}
+.ptitle p{color:var(--mute);margin-top:14px;max-width:40em}
+.pimg{position:relative;display:grid;place-items:center}
+.pimg::before{content:"";position:absolute;width:86%;aspect-ratio:1;border-radius:50%;background:var(--card);box-shadow:0 0 0 10px var(--cl)}
+.pimg img{position:relative;width:clamp(96px,16vw,170px);height:auto;filter:drop-shadow(0 14px 16px rgba(0,0,0,.18))}
+.crumb{display:inline-block;font-size:14px;color:var(--mute);margin-bottom:14px;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.crumb a{text-decoration:none;color:var(--ci);font-weight:600}
+
+/* course details */
+details.c{border:2px solid var(--line);border-left:8px solid var(--c);border-radius:20px;margin-bottom:14px;background:var(--card);transition:border-color .2s,box-shadow .2s}
+details.c[open]{border-color:var(--c);box-shadow:0 18px 34px -26px var(--c)}
+details.c summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:18px 22px;min-height:44px}
+details.c summary::-webkit-details-marker{display:none}
+details.c summary .t b{font-family:var(--head);font-weight:500;font-size:19px;display:block;line-height:1.35;margin-top:6px}
+details.c summary .t small{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--ct);color:var(--ci)}
+.plus{width:38px;height:38px;border-radius:50%;background:var(--ct);color:var(--ci);display:grid;place-items:center;transition:transform .25s,background .25s}
+details.c[open] .plus{transform:rotate(45deg);background:var(--c);color:#fff}
+.cbody{padding:0 22px 24px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}
+@media(max-width:760px){.cbody{grid-template-columns:1fr}}
+ol.units{margin:0;padding:0;list-style:none;counter-reset:u}
+ol.units li{counter-increment:u;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+ol.units li::before{content:counter(u);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ct);color:var(--ci);font-weight:600;font-size:14px}
+.facts{display:grid;gap:10px;align-content:start}
+.facts div{font-size:14px;color:var(--mute);padding:10px 14px;border-radius:14px;background:var(--ct)}
+.facts div strong{display:block;color:var(--ci);font-weight:600;font-size:14px}
+.empty{color:var(--mute);font-size:15px;padding:12px 16px;border-radius:14px;border:2px dashed var(--line)}
+
+/* link list (sheets / exams / resources) */
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.links{grid-template-columns:1fr}}
+.lk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 18px;border:2px solid var(--line);border-radius:18px;text-decoration:none;background:var(--card);transition:border-color .2s,transform .2s,box-shadow .2s}
+a.lk:hover{border-color:var(--c);transform:translateY(-3px);box-shadow:0 16px 28px -20px var(--c)}
+.ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--ct);color:var(--ci)}
+.ico svg{width:22px;height:22px}
+.lk b{font-family:var(--head);font-weight:500;font-size:17px;display:block;line-height:1.35}
+.lk small{color:var(--mute);font-size:14px;display:block}
+.lk .tag{font-size:13px;font-weight:600;color:var(--ci);background:var(--ct);padding:5px 12px;border-radius:999px;white-space:nowrap;display:flex;align-items:center}
+.lk.off{opacity:.65;border-style:dashed}
+
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:760px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slot{aspect-ratio:4/3;border:2px dashed var(--cl);border-radius:20px;display:grid;place-items:center;color:var(--ci);font-size:14px;font-weight:500;text-align:center;padding:12px;background:radial-gradient(color-mix(in srgb,var(--c) 18%,transparent) 1.2px,transparent 1.7px) 0 0/16px 16px,var(--ct)}
+.slot svg{width:30px;height:30px;display:block;margin:0 auto 8px}
+
+/* sheets */
+.sgroup{margin-bottom:44px}
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:16px;padding:14px 18px;border-radius:18px;background:linear-gradient(90deg,var(--ct),transparent)}
+.shead small{color:var(--ci);font-size:14px;font-weight:600}
+.shead h3{font-size:22px;margin-top:2px}
+.count{font-size:14px;font-weight:600;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--c) 78%,#000);color:#fff}
+.count.soon{background:var(--card);color:var(--mute)}
+.facts .btn{justify-self:start;margin-top:4px}
+.wsh{font-size:clamp(28px,4vw,42px)}
+.reader{display:grid;gap:22px;justify-items:center}
+.reader figure{margin:0;width:100%;max-width:880px}
+.reader img{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 44px -28px rgba(0,0,0,.4)}
+.reader figcaption{text-align:center;color:var(--mute);font-size:13px;margin-top:8px}
+.steps{width:100%;max-width:880px;display:flex;justify-content:space-between;gap:12px}
+
+/* login + my scores */
+.panel{max-width:520px;margin:0 auto;padding:clamp(22px,4vw,36px);border-radius:26px;background:var(--card);border:2px solid var(--cl);box-shadow:0 24px 44px -30px var(--c)}
+.panel h2{font-size:24px;margin-bottom:6px}
+.panel>p{color:var(--mute);font-size:15px}
+.field{display:grid;gap:6px;margin-top:18px}
+.field label{font-weight:600;font-size:15px}
+.field input{font:inherit;font-size:18px;min-height:52px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);letter-spacing:.04em}
+.field input:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 4px var(--ct)}
+.field small{color:var(--mute);font-size:13px}
+.panel .btn.solid{width:100%;justify-content:center;margin-top:22px;background:linear-gradient(135deg,#15803d,#0f766e);box-shadow:0 12px 22px -12px #15803d}
+.panel .btn[disabled]{opacity:.6;pointer-events:none}
+.msg{margin-top:14px;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:500;background:color-mix(in srgb,#e11d48 12%,var(--card));color:light-dark(#9f1239,#fda4af)}
+.msg:empty{display:none}
+.privacy{margin-top:20px;font-size:13px;color:var(--mute);padding:12px 14px;border-radius:12px;background:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:30px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{padding:16px 18px;border-radius:20px;background:var(--ct);border:2px solid var(--cl)}
+.tile b{display:block;font-family:var(--head);font-weight:500;font-size:30px;line-height:1.2;color:var(--ci)}
+.tile span{font-size:14px;color:var(--mute)}
+.todo{margin-bottom:34px;padding:18px 20px;border-radius:22px;background:color-mix(in srgb,#e11d48 8%,var(--card));border:2px solid color-mix(in srgb,#e11d48 26%,var(--card))}
+.todo h3{font-size:20px;margin-bottom:10px;color:light-dark(#9f1239,#fda4af)}
+.todo ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.todo li{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:0 12px;font-size:15px}
+.todo li a{font-weight:600;color:var(--ci)}
+.todo li small{grid-column:2;color:var(--mute);font-size:13px}
+.todo .pill{grid-row:1/span 2;grid-column:1;justify-self:stretch;text-align:center}
+@media(max-width:480px){.todo li{grid-template-columns:minmax(0,1fr);gap:4px}.todo .pill{grid-row:auto;justify-self:start}.todo li small{grid-column:1}}
+.ccard{border-radius:24px;background:var(--card);border:2px solid var(--cl);border-top:8px solid var(--c);padding:20px 22px;margin-bottom:18px}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}
+.chead h3{font-size:21px;margin-top:6px}
+.sum{text-align:right;font-size:14px;color:var(--mute)}
+.sum b{display:block;font-family:var(--head);font-weight:500;font-size:26px;color:var(--ci);line-height:1.2}
+.prog{margin:14px 0 6px;height:12px;border-radius:12px;background:var(--ct);overflow:hidden}
+.prog i{display:block;height:100%;width:var(--w);border-radius:12px;background:linear-gradient(90deg,var(--cl),var(--c))}
+.progt{font-size:14px;color:var(--mute)}
+.items{margin:14px 0 0;padding:0;list-style:none}
+.items li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 0;border-top:1px dashed var(--line)}
+.items li span{font-size:15px}
+.items li a{color:inherit;text-decoration-color:var(--cl);text-underline-offset:3px}
+.items li small{grid-column:1;color:var(--mute);font-size:13px}
+.pill{grid-row:1/span 2;grid-column:2;justify-self:end;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.pill.scored{background:var(--ct);color:var(--ci)}
+.pill.submitted{background:color-mix(in srgb,#2563eb 14%,var(--card));color:light-dark(#1d4ed8,#93c5fd)}
+.pill.pending{background:var(--soft);color:var(--mute)}
+.pill.late{background:color-mix(in srgb,#e11d48 14%,var(--card));color:light-dark(#be123c,#fda4af)}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;color:var(--mute);font-size:13px}
+.loading{text-align:center;color:var(--mute);padding:40px 0}
+
+/* footer */
+footer{position:relative;background:linear-gradient(135deg,#3a1517,#4c1d3d 60%,#2e1a52);color:#eadbe5;font-size:14px}
+footer::before{content:"";display:block;height:5px;background:var(--rainbow)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-block:34px}
+footer b{font-family:var(--head);font-weight:500;font-size:17px;color:#fff;display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap bar">
+  <a class="brand" href="#home" aria-label="หน้าแรก">
+   <img class="mark" src="img/logo.webp" alt="" width="46" height="46">
+   <span><b>ห้องเรียนครูแฟลก</b><small class="grad">Classroom Online</small></span>
+  </a>
+  <nav class="scroll" id="nav" aria-label="เมนูหลัก"></nav>
+  <a class="who" id="who" href="#me"></a>
+ </div>
+</header>
+
+<main id="app"></main>
+<script src="sheets.js"></script>
+<script src="config.js"></script>
+
+<footer>
+ <div class="wrap">
+  <span><b>ห้องเรียนครูแฟลก</b>แผนกวิชาสามัญสัมพันธ์</span>
+  <span>วิทยาลัยเสริมทักษะพระภิกษุ สามเณร · ภาคเรียนที่ 2/2569</span>
+ </div>
+</footer>
+
+<script>
+{
+/* ===== ข้อมูลเว็บ: แก้ไขส่วนนี้เพื่ออัปเดตเนื้อหา =====
+   exam  = ลิงก์ Google Form ข้อสอบของวิชา
+   ปล่อยว่าง '' ไว้ หน้าเว็บจะขึ้นว่า "เร็ว ๆ นี้" ให้อัตโนมัติ
+   ใบงานมาจากไฟล์ในเครื่อง: รัน build\build_sheets.py แล้วได้ sheets.js + โฟลเดอร์ sheets\ */
+const TERM = 'ภาคเรียนที่ 2 ปีการศึกษา 2569';
+const TIMETABLE = 'https://drive.google.com/file/d/1GSF2ftm-37mP7bAzg4qLz6uPqaYyIk0E/view';
+
+const COURSES = [
+ {code:'20000-1401', name:'คณิตศาสตร์พื้นฐานอาชีพ', level:'ปวช.', groups:'ปวช.1 ช่างเชื่อมโลหะ 69', hrs:36, exam:'',
+  units:['อัตราส่วน','สัดส่วน','ร้อยละ','การแปรผัน','สมการเชิงเส้นตัวแปรเดียว','ระบบสมการเชิงเส้นสองตัวแปร','สถิติเบื้องต้น','การแจกแจงความถี่ของข้อมูล','การวัดแนวโน้มเข้าสู่ส่วนกลาง','การวัดตำแหน่งของข้อมูล','การวัดการกระจายของข้อมูล']},
+ {code:'20000-1302', name:'วิทยาศาสตร์เพื่ออาชีพอุตสาหกรรม', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.2 สารสนเทศ 68', hrs:54, exam:'', units:[]},
+ {code:'20000-1402', name:'คณิตศาสตร์อุตสาหกรรม', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.3 ช่างยนต์ 67', hrs:36, exam:'', units:[]},
+ {code:'20001-1003', name:'ธุรกิจเบื้องต้น', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.2 สารสนเทศ 68', hrs:54, exam:'',
+  units:['ความรู้พื้นฐานทางธุรกิจ','รูปแบบของธุรกิจ','จรรยาบรรณและคุณสมบัติของผู้ประกอบธุรกิจ','ระบบการแลกเปลี่ยน','แหล่งเงินทุน','สถาบันที่สนับสนุนการดำเนินงานธุรกิจ','การวางแผนจัดการธุรกิจ','การใช้เทคโนโลยีประกอบธุรกิจ']},
+ {code:'30000-1407', name:'คณิตศาสตร์อุตสาหกรรม', level:'ปวส.', groups:'ปวส.1 ไฟฟ้า สาย ม.6', hrs:45, exam:'',
+  units:['ระยะระหว่างจุด จุดกึ่งกลาง และความชันของเส้นตรง','สมการเส้นตรง','วงกลม','พาราโบลา','วงรี','ไฮเพอร์โบลา','ฟังก์ชันพีชคณิต','ฟังก์ชันเอกซ์โพเนนเชียลและฟังก์ชันลอการิทึม','ฟังก์ชันตรีโกณมิติ']},
+ {code:'30000-1401', name:'คณิตศาสตร์และสถิติเพื่องานอาชีพ', level:'ปวส.', groups:'ส.1 แอนิเมชัน 69 สายตรง, ส.1 แอนิเมชัน 69 ม.6', hrs:45, exam:'', units:[]},
+ {code:'30000-1301', name:'วิทยาศาสตร์งานอาชีพธุรกิจและบริการ', level:'ปวส.', groups:'ส.2 แอนิเมชัน 68 ม.6', hrs:60, exam:'', units:[]},
+ {code:'30000-1315', name:'การวิจัยเบื้องต้นเพื่องานอาชีพ', level:'ปวส.', groups:'ส.1 เทคอุตฯ 69 สายตรง, ส.1 เทคอุตฯ 69 ม.6', hrs:60, exam:'',
+  units:['ความรู้พื้นฐานเกี่ยวกับการวิจัย','การกำหนดปัญหาของการวิจัย','ระเบียบวิธีวิจัย','สมมติฐานการวิจัย','ตัวแปรของการวิจัย','ประชากรและกลุ่มตัวอย่าง','เครื่องมือวิจัย','การเก็บรวบรวมข้อมูล','การเขียนเค้าโครงของการวิจัย','การวิเคราะห์ข้อมูล','การเขียนรายงานการวิจัย']}
+];
+
+const RESOURCES = [
+ {name:'DLTV', note:'มูลนิธิการศึกษาทางไกลผ่านดาวเทียม', url:'https://dltv.ac.th/DLTV4'},
+ {name:'OBEC Content Center', note:'คลังสื่อการเรียนรู้ สพฐ.', url:'https://contentcenter.obec.go.th/'},
+ {name:'รวมใบงาน ใบความรู้ สื่อการสอน', note:'kruachieve.com', url:'https://www.kruachieve.com/'}
+];
+
+/* ผลงาน / รูปกิจกรรม: เพิ่มเป็น {title:'ชื่อผลงาน', by:'ชื่อนักเรียน / กลุ่ม', url:'ลิงก์ Google Drive'} */
+const WORKS = [];
+const INNOVATION = [];
+const ACTIVITIES = [];
+/* ===== จบส่วนข้อมูล ===== */
+
+/* สีประจำวิชา เรียงตามลำดับใน COURSES */
+const PAL = ['#ea7a0c','#e11d48','#7c3aed','#0d9488','#2563eb','#db2777','#16a34a','#0891b2'];
+COURSES.forEach((c, i) => c.c = PAL[i % PAL.length]);
+
+const SHEETS = window.SHEETS || {};
+const nSheets = list => list.filter(w => w.id !== '0').length;
+const totalSheets = Object.values(SHEETS).reduce((s, l) => s + nSheets(l), 0);
+const I = {
+ book:'<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+ exam:'<path d="M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 14l2 2 4-4"/>',
+ award:'<circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/>',
+ bulb:'<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>',
+ camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+ globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ out:'<path d="M7 17 17 7M7 7h10v10"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ chart:'<path d="M3 3v18h18M8 16v-5M13 16V8M18 16v-9"/>',
+ logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+ star:'<path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>'
+};
+const svg = (k, w) => `<svg viewBox="0 0 24 24" ${w?`width="${w}" height="${w}"`:''} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ประกายดาว [left, top, size, color, delay] */
+const spark = ([x, y, s, c, d]) => `<svg class="spark" style="left:${x};top:${y};width:${s}px;color:${c};animation-delay:${d}s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z" fill="currentColor"/></svg>`;
+const dot = ([x, y, s, c, d]) => `<span class="dot" aria-hidden="true" style="left:${x};top:${y};width:${s}px;height:${s}px;background:${c};animation-delay:${d}s"></span>`;
+const wave = up => `<svg class="wave${up?' up':''}" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 6 360 6 540 26s360 34 540 14 300-30 360-26V60H0z" fill="currentColor"/></svg>`;
+
+const PAGES = [
+ {id:'home', c:'#e11d48', label:'หน้าแรก'},
+ {id:'courses', c:'#ea7a0c', img:'courses', label:'โครงสร้างรายวิชา', note:'หน่วยการเรียนรู้และกลุ่มเรียนของทุกวิชา'},
+ {id:'sheets', c:'#7c3aed', img:'sheets', label:'ใบงาน', note:'ใบงานทุกวิชา เปิดอ่านในเว็บได้ทันที'},
+ {id:'exams', c:'#e11d48', img:'exams', label:'ข้อสอบ', note:'แบบทดสอบออนไลน์ผ่าน Google Form'},
+ {id:'works', c:'#2563eb', img:'works', label:'ผลงานนักเรียน', note:'ชิ้นงานและโครงงานของนักเรียน'},
+ {id:'innovation', c:'#d97706', label:'ผลงานนวัตกรรม', note:'นวัตกรรมและสื่อการสอนของครู'},
+ {id:'activities', c:'#0d9488', img:'activities', label:'รูปกิจกรรม', note:'ภาพบรรยากาศการเรียนและกิจกรรม'},
+ {id:'resources', c:'#0891b2', img:'resources', label:'แหล่งเรียนรู้', note:'DLTV, OBEC Content Center และอื่น ๆ'},
+ {id:'me', c:'#15803d', img:'exams', label:'คะแนนของฉัน', note:'คะแนน การส่งงาน และใบงานที่ยังค้าง', hidden:true}
+];
+
+const MENU = [
+ {href:'#courses', img:'courses', label:'โครงสร้างรายวิชา', note:'หน่วยการเรียนรู้และกลุ่มเรียนของทุกวิชา', c:'#ea7a0c'},
+ {href:'#sheets', img:'sheets', label:'ใบงาน', note:'ใบงานทุกวิชา เปิดอ่านในเว็บได้ทันที', c:'#7c3aed'},
+ {href:'#activities', img:'activities', label:'รูปกิจกรรม', note:'ภาพบรรยากาศการเรียนและกิจกรรม', c:'#0d9488'},
+ {href:'#exams', img:'exams', label:'ข้อสอบ', note:'แบบทดสอบออนไลน์ผ่าน Google Form', c:'#e11d48'},
+ {href:'#works', img:'works', label:'ผลงานนักเรียน', note:'ชิ้นงานและโครงงานของนักเรียน', c:'#2563eb'},
+ {href:'#resources', img:'resources', label:'แหล่งเรียนรู้', note:'รวมเว็บไซต์ความรู้ที่ครูแนะนำ', c:'#0891b2'},
+ {href:'https://dltv.ac.th/DLTV4', img:'dltv', label:'DLTV', note:'มูลนิธิการศึกษาทางไกลผ่านดาวเทียม', c:'#ca8a04'},
+ {href:'https://contentcenter.obec.go.th/', img:'obec', label:'OBEC Content Center', note:'คลังสื่อการเรียนรู้ สพฐ.', c:'#16a34a'}
+];
+const nav = document.getElementById('nav');
+const app = document.getElementById('app');
+nav.innerHTML = PAGES.filter(p => !p.hidden).map(p => `<a href="#${p.id}" data-id="${p.id}" style="--c:${p.c}">${p.label}</a>`).join('');
+
+const maxH = Math.max(...COURSES.map(c => c.hrs));
+const courseRows = () => `<div class="rows">${COURSES.map(c => `
+  <div class="row" style="--c:${c.c}">
+   <span class="code">${esc(c.code)}</span>
+   <b>${esc(c.name)}</b>
+   <span class="g">${esc(c.groups)}</span>
+   <span class="hrs">${c.hrs} ชั่วโมง/ภาคเรียน<i style="--w:${Math.round(c.hrs/maxH*100)}%"></i></span>
+  </div>`).join('')}</div>`;
+
+const heroDeco = [
+ ['3%','12%',26,'#f59e0b',0],['46%','8%',18,'#ec4899',-2],['93%','52%',22,'#8b5cf6',-4],['52%','86%',16,'#10b981',-1],['8%','82%',14,'#3b82f6',-5]
+].map(spark).join('') + [
+ ['40%','30%',12,'#f472b6',-2],['90%','90%',16,'#fbbf24',-6],['22%','4%',10,'#a78bfa',-3]
+].map(dot).join('');
+
+const views = {
+ home: () => `
+  <div class="heroband">${heroDeco}
+  <section class="wrap hero">
+   <div>
+    <div class="kick">${TERM}</div>
+    <h1>ยินดีต้อนรับสู่<br><span class="grad">ห้องเรียนครูแฟลก</span></h1>
+    <p class="lead">ห้องเรียนออนไลน์ของแผนกวิชาสามัญสัมพันธ์ รวมโครงสร้างรายวิชา ใบงาน ข้อสอบ และผลงานของนักเรียนไว้ในที่เดียว เปิดได้ทั้งบนมือถือและคอมพิวเตอร์</p>
+    <div class="chips">
+     <span style="--c:#ea7a0c">${COURSES.length} รายวิชา</span>
+     <span style="--c:#7c3aed">ใบงาน ${totalSheets} ใบ</span>
+     <span style="--c:#0d9488">ปวช. · ปวส.</span>
+    </div>
+    <div class="cta">
+     <a class="btn solid" href="#courses">${svg('book')}ดูรายวิชา</a>
+     <a class="btn" href="#me" style="--c:#15803d">${svg('chart')}คะแนนของฉัน</a>
+     <a class="btn" href="#timetable">${svg('cal')}ตารางสอน</a>
+    </div>
+   </div>
+   <div class="artbox">
+    <img class="art" src="img/hero.webp" alt="ภาพการ์ตูน 3 มิติ นักเรียนสองคนนั่งบนกองหนังสือหน้าอาคารเรียน" width="806" height="695">
+    <span class="badge a" style="--c:#7c3aed">${svg('file')}ใบงานออนไลน์</span>
+    <span class="badge b" style="--c:#ea7a0c">${svg('star')}เรียนได้ทุกที่</span>
+   </div>
+  </section>
+  </div>
+  <section class="band" style="padding-top:clamp(24px,4vw,48px)">
+   <div class="wrap">
+    <div class="head"><h2>เมนูห้องเรียน</h2><p>เลือกหัวข้อที่ต้องการ</p></div>
+    <div class="menu">${MENU.map(m => `
+     <a class="card" href="${m.href}" style="--c:${m.c}"${m.href[0]==='#'?'':' target="_blank" rel="noopener"'}><span class="pic"><img src="img/${m.img}.webp" alt="" loading="lazy"></span><b>${m.label}</b><span class="d">${m.note}</span><span class="go">${svg('out')}</span></a>`).join('')}
+    </div>
+   </div>
+  </section>
+  ${wave(false)}
+  <section class="band soft" id="timetable" style="padding-top:clamp(16px,3vw,40px)">
+   <div class="wrap">
+    <div class="head"><div><div class="kick">ตารางสอน</div><h2>รายวิชาที่สอนในภาคเรียนนี้</h2></div><p>${COURSES.length} รายวิชา ระดับ ปวช. และ ปวส.</p></div>
+    ${courseRows()}
+    <div class="promo" style="margin-top:clamp(36px,5vw,64px)">
+     ${[['88%','18%',20,'#fde68a',0],['70%','70%',14,'#f9a8d4',-3],['4%','10%',12,'#c4b5fd',-5]].map(spark).join('')}
+     <div class="split">
+      <div>
+       <div class="kick">ตารางสอนรายสัปดาห์</div>
+       <h2>ดูวันและคาบเรียนของแต่ละกลุ่ม</h2>
+       <p style="margin-top:12px">เปิดไฟล์ตารางสอนฉบับเต็ม ${TERM} (PDF 5 หน้า)</p>
+      </div>
+      <a class="btn solid" href="${TIMETABLE}" target="_blank" rel="noopener">${svg('cal')}เปิดตารางสอน</a>
+     </div>
+    </div>
+   </div>
+  </section>
+  ${wave(true)}`,
+
+ courses: () => page('courses', COURSES.map((c, i) => `
+  <details class="c" style="--c:${c.c}"${i===0?' open':''}>
+   <summary><span class="t"><small>${esc(c.code)} · ${c.level}</small><b>${esc(c.name)}</b></span><span class="plus">${svg('plus',18)}</span></summary>
+   <div class="cbody">
+    <div>${c.units.length ? `<ol class="units">${c.units.map(u => `<li>${esc(u)}</li>`).join('')}</ol>` : `<p class="empty">ครูกำลังเพิ่มหน่วยการเรียนรู้ของวิชานี้</p>`}</div>
+    <div class="facts">
+     <div><strong>กลุ่มเรียน</strong>${esc(c.groups)}</div>
+     <div><strong>เวลาเรียน</strong>${c.hrs} ชั่วโมง/ภาคเรียน</div>
+     <div><strong>จำนวนหน่วย</strong>${c.units.length || '–'} หน่วย</div>
+     ${SHEETS[c.code] ? `<a class="btn" style="--c:${c.c}" href="#ws-${c.code}-${SHEETS[c.code].find(w => w.id !== '0').id}">${svg('file')}ใบงาน ${nSheets(SHEETS[c.code])} ใบ</a>` : ''}
+    </div>
+   </div>
+  </details>`).join('')),
+
+ sheets: () => page('sheets', COURSES.map(c => {
+   const list = SHEETS[c.code] || [];
+   return `<div class="sgroup" style="--c:${c.c}"><div class="shead"><div><small>${esc(c.code)} · ${esc(c.groups)}</small><h3>${esc(c.name)}</h3></div><span class="count${list.length ? '' : ' soon'}">${list.length ? nSheets(list) + ' ใบ' : 'เร็ว ๆ นี้'}</span></div>
+   ${list.length ? `<div class="links">${list.map(w => `<a class="lk" href="#ws-${c.code}-${w.id}"><span class="ico">${svg('file')}</span><span><b>${esc(w.title)}</b><small>${w.pages} หน้า</small></span><span class="tag">เปิดอ่าน</span></a>`).join('')}</div>` : `<p class="empty">ครูกำลังเพิ่มใบงานของวิชานี้</p>`}</div>`;
+ }).join('')),
+ exams: () => page('exams', `<div class="links">${COURSES.map(c => linkCard(c, c.exam, 'เริ่มทำข้อสอบ')).join('')}</div>`),
+ works: () => page('works', gallery(WORKS)),
+ innovation: () => page('innovation', gallery(INNOVATION)),
+ activities: () => page('activities', gallery(ACTIVITIES)),
+ me: () => meView(),
+ resources: () => page('resources', `<div class="links">${RESOURCES.map((r, i) => `
+  <a class="lk" style="--c:${PAL[(i * 3 + 7) % PAL.length]}" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="ico">${svg('globe')}</span><span><b>${esc(r.name)}</b><small>${esc(r.note)}</small></span><span class="tag">${svg('out',16)}</span></a>`).join('')}</div>`)
+};
+
+const titleDeco = [['50%','12%',18,'var(--c)',0],['96%','84%',12,'#f59e0b',-3],['1%','28%',10,'#ec4899',-5]].map(spark).join('');
+function titleBand(c, inner, img) {
+  return `<div class="pband" style="--c:${c}">${titleDeco}<section class="wrap ptitle"><div>${inner}</div>${img ? `<span class="pimg"><img src="img/${img}.webp" alt=""></span>` : ''}</section></div>`;
+}
+function page(id, body) {
+  const p = PAGES.find(x => x.id === id);
+  return titleBand(p.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / ${p.label}</div><h1>${p.label}</h1><p>${p.note} · ${TERM}</p>`, p.img) +
+  `<section class="wrap band" style="padding-top:32px">${body}</section>`;
+}
+function linkCard(c, url, verb) {
+  const inner = `<span class="ico">${svg(url ? 'out' : 'exam')}</span><span><b>${esc(c.name)}</b><small>${esc(c.code)} · ${esc(c.groups)}</small></span>`;
+  return url
+    ? `<a class="lk" style="--c:${c.c}" href="${esc(url)}" target="_blank" rel="noopener">${inner}<span class="tag">${verb}</span></a>`
+    : `<div class="lk off" style="--c:${c.c}">${inner}<span class="tag">เร็ว ๆ นี้</span></div>`;
+}
+function gallery(items) {
+  if (!items.length) return `<div class="gal">${Array.from({length:6}, (_, i) => `<div class="slot" style="--c:${PAL[i]}"><span>${svg('image')}รอครูเพิ่มผลงาน</span></div>`).join('')}</div>`;
+  return `<div class="links">${items.map((w, i) => `<a class="lk" style="--c:${PAL[i % PAL.length]}" href="${esc(w.url)}" target="_blank" rel="noopener"><span class="ico">${svg('image')}</span><span><b>${esc(w.title)}</b><small>${esc(w.by)}</small></span><span class="tag">${svg('out',16)}</span></a>`).join('')}</div>`;
+}
+
+function viewer(h) {
+  const code = h.slice(3, 13), sid = h.slice(14);
+  const c = COURSES.find(x => x.code === code), list = SHEETS[code] || [];
+  const i = list.findIndex(w => w.id === sid);
+  if (!c || i < 0) return null;
+  const w = list[i], prev = list[i - 1], next = list[i + 1];
+  const step = (x, label) => x ? `<a class="btn" style="--c:${c.c}" href="#ws-${code}-${x.id}">${label}</a>` : '<span></span>';
+  const steps = `<div class="steps">${step(prev, '← ใบก่อนหน้า')}${step(next, 'ใบถัดไป →')}</div>`;
+  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / ${esc(c.name)}</div><h1 class="wsh">${esc(w.title)}</h1><p>${esc(c.code)} ${esc(c.name)} · ${w.pages} หน้า · ${TERM}</p>`) +
+  `<section class="wrap band reader" style="padding-top:28px">${steps}
+   ${Array.from({length: w.pages}, (_, p) => `<figure><img src="sheets/${code}/${w.id}-${p + 1}.webp" alt="${esc(w.title)} หน้า ${p + 1}" width="1100" height="1556" loading="${p ? 'lazy' : 'eager'}"><figcaption>หน้า ${p + 1} / ${w.pages}</figcaption></figure>`).join('')}
+   ${steps}</section>`;
+}
+
+/* ===== บัญชีนักเรียน: เข้าสู่ระบบด้วยรหัสประจำตัว + PIN แล้วดูคะแนนของตัวเอง ===== */
+const API = String(window.API_URL || '').trim();
+const ERR = {
+  network: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',
+  server_error: 'เซิร์ฟเวอร์ขัดข้อง ลองใหม่อีกครั้ง',
+  rate_limited: 'ส่งคำขอถี่เกินไป รอสักครู่แล้วลองใหม่',
+  too_many_attempts: 'ใส่ PIN ผิดหลายครั้ง ระบบล็อกไว้ 15 นาที',
+  login_not_found: 'ไม่พบรหัสประจำตัวนี้ ตรวจสอบอีกครั้ง หรือติดต่อครู',
+  login_wrong_pin: 'PIN ไม่ถูกต้อง',
+  login_not_ready: 'ยังไม่มี PIN ติดต่อครูเพื่อรับ PIN',
+  session_invalid: 'กรุณาเข้าสู่ระบบใหม่',
+  session_expired: 'หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่'
+};
+const SESSION_ERRORS = ['session_invalid', 'session_expired'];
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let account = store.get('kf.account');
+if (!account || !(account.expiresAt > Date.now())) account = null;
+
+async function api(action, body = {}) {
+  let res;
+  try {
+    // text/plain keeps this a "simple" CORS request, which Apps Script can answer.
+    res = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...body})});
+  } catch { throw Object.assign(new Error(ERR.network), {code:'network'}); }
+  let data;
+  try { data = await res.json(); } catch { throw Object.assign(new Error(ERR.server_error), {code:'server_error'}); }
+  if (!data.ok) throw Object.assign(new Error(ERR[data.error] || 'เกิดข้อผิดพลาด (' + data.error + ')'), {code:data.error});
+  return data;
+}
+
+function setAccount(a, note) {
+  account = a;
+  store.set('kf.account', a);
+  loginNote = note || '';
+  paintWho();
+}
+let loginNote = '';
+function paintWho() {
+  const who = document.getElementById('who');
+  who.innerHTML = account
+    ? `<i>${svg('user')}</i><span>${esc(account.name.split(' ')[0] || account.studentId)}</span>`
+    : `<i>${svg('user')}</i><span>เข้าสู่ระบบ</span>`;
+  who.setAttribute('aria-label', account ? 'คะแนนของฉัน ' + account.name : 'เข้าสู่ระบบนักเรียน');
+}
+
+const ME = PAGES.find(p => p.id === 'me');
+const meBand = sub => titleBand(ME.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / ${ME.label}</div><h1>${ME.label}</h1><p>${sub}</p>`, ME.img);
+const courseColor = code => (COURSES.find(c => c.code === code) || {c:'#15803d'}).c;
+const thaiDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'2-digit'}) : '';
+const sheetLink = (code, title) => (SHEETS[code] || []).find(w => w.title === title);
+
+function meView() {
+  if (!API) return meBand('ดูคะแนนและการส่งงานของตัวเอง') + `<section class="wrap band" style="padding-top:32px"><div class="panel" style="--c:${ME.c}"><h2>ระบบคะแนนยังไม่เปิดใช้งาน</h2><p>ครูกำลังเตรียมระบบ เปิดใช้เมื่อไรจะแจ้งในห้องเรียนอีกครั้ง</p></div></section>`;
+  if (!account) return meBand('เข้าสู่ระบบด้วยรหัสประจำตัวนักเรียนและ PIN') + `
+  <section class="wrap band" style="padding-top:32px">
+   <form class="panel" id="login" style="--c:${ME.c}" novalidate>
+    <h2>เข้าสู่ระบบนักเรียน</h2>
+    <p>ใช้ PIN ชุดเดียวกับระบบคะแนนความดี ถ้ายังไม่มี PIN ติดต่อครู</p>
+    <div class="field"><label for="sid">รหัสประจำตัวนักเรียน</label><input id="sid" name="sid" autocomplete="username" inputmode="numeric" required maxlength="32"></div>
+    <div class="field"><label for="pin">PIN</label><input id="pin" name="pin" type="password" autocomplete="current-password" inputmode="numeric" required maxlength="12"><small>ใส่ผิด 5 ครั้ง ระบบจะล็อกไว้ 15 นาที</small></div>
+    <div class="msg" id="loginmsg" role="alert">${esc(loginNote)}</div>
+    <button class="btn solid" type="submit">${svg('user')}เข้าสู่ระบบ</button>
+    <p class="privacy">เว็บนี้บันทึกว่านักเรียนเปิดหน้าไหน เมื่อไร และนานเท่าไร เพื่อให้ครูติดตามการเรียน ครูเป็นผู้ดูข้อมูลนี้เพียงคนเดียว และลบเมื่อจบภาคเรียน</p>
+   </form>
+  </section>`;
+  return meBand(esc(account.name) + ' · กำลังโหลดคะแนน') + `<section class="wrap band" id="mebody" style="padding-top:32px"><p class="loading">กำลังโหลดคะแนน…</p></section>`;
+}
+
+function bindLogin() {
+  const form = document.getElementById('login');
+  if (!form) return;
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = document.getElementById('loginmsg'), btn = form.querySelector('button');
+    const studentId = form.sid.value.trim(), pin = form.pin.value.trim();
+    if (!studentId || !pin) { msg.textContent = 'กรอกรหัสประจำตัวและ PIN ให้ครบ'; return; }
+    btn.disabled = true; msg.textContent = '';
+    try {
+      const r = await api('student.login', {studentId, pin});
+      setAccount({session:r.session, expiresAt:r.expiresAt, studentId:r.studentId, name:r.name});
+      route();
+    } catch (err) {
+      msg.textContent = err.message;
+      btn.disabled = false;
+      form.pin.select();
+    }
+  });
+}
+
+let meToken = 0;
+async function loadMe() {
+  const box = document.getElementById('mebody');
+  if (!box) return;
+  const token = ++meToken;
+  try {
+    const data = await api('student.me', {session: account.session});
+    if (token === meToken && document.getElementById('mebody')) renderMe(data);
+  } catch (err) {
+    if (SESSION_ERRORS.includes(err.code)) { setAccount(null, err.message); if (location.hash === '#me') route(); return; }
+    if (token === meToken && box.isConnected) box.innerHTML = `<p class="msg">${esc(err.message)}</p><p class="meta"><button class="btn" id="retry">ลองใหม่</button></p>`;
+    document.getElementById('retry')?.addEventListener('click', route);
+  }
+}
+
+const STATUS = {scored:'ได้คะแนนแล้ว', submitted:'ส่งแล้ว รอตรวจ', pending:'ยังไม่ส่ง', late:'เลยกำหนดส่ง'};
+function itemRow(code, i) {
+  const ws = sheetLink(code, i.title);
+  const title = ws ? `<a href="#ws-${code}-${ws.id}">${esc(i.title)}</a>` : esc(i.title);
+  const pill = i.status === 'scored' ? `${i.score}${i.full ? ' / ' + i.full : ''} คะแนน` : STATUS[i.status];
+  const due = i.due ? `กำหนดส่ง ${thaiDate(i.due)}` : (i.full ? `คะแนนเต็ม ${i.full}` : '');
+  return `<li><span>${title}</span><b class="pill ${i.status}">${pill}</b>${due ? `<small>${due}</small>` : ''}</li>`;
+}
+
+function renderMe(d) {
+  const st = d.student;
+  document.querySelector('.ptitle p').textContent = [st.name, st.chaya, st.class].filter(Boolean).join(' · ');
+  const all = d.courses.flatMap(c => c.items.map(i => ({...i, code:c.code, cname:c.name})));
+  const done = all.filter(i => i.status === 'scored' || i.status === 'submitted').length;
+  const late = all.filter(i => i.status === 'late');
+  const in2w = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const soon = all.filter(i => i.status === 'pending' && i.due && i.due <= in2w).sort((a, b) => a.due.localeCompare(b.due));
+  const todo = late.concat(soon);
+  const tiles = `<div class="tiles">
+    <div class="tile" style="--c:#15803d"><b>${d.courses.length}</b><span>วิชาที่เรียน</span></div>
+    <div class="tile" style="--c:#2563eb"><b>${done}/${all.length}</b><span>งานที่ส่งแล้ว</span></div>
+    <div class="tile" style="--c:#e11d48"><b>${late.length}</b><span>เลยกำหนดส่ง</span></div>
+    <div class="tile" style="--c:#d97706"><b>${all.length - done - late.length}</b><span>ยังไม่ส่ง</span></div></div>`;
+  const todoBox = todo.length ? `<div class="todo"><h3>งานที่ต้องรีบส่ง (เลยกำหนด หรือครบกำหนดใน 2 สัปดาห์)</h3><ul>${todo.map(i => {
+    const ws = sheetLink(i.code, i.title);
+    return `<li style="--c:${courseColor(i.code)}"><b class="pill ${i.status}">${STATUS[i.status]}</b>${ws ? `<a href="#ws-${i.code}-${ws.id}">${esc(i.title)}</a>` : `<span>${esc(i.title)}</span>`}<small>${esc(i.cname)}${i.due ? ' · กำหนดส่ง ' + thaiDate(i.due) : ''}</small></li>`;
+  }).join('')}</ul></div>` : '';
+  const cards = d.courses.map(c => {
+    const pct = c.items.length ? Math.round(c.done / c.items.length * 100) : 0;
+    return `<article class="ccard" style="--c:${courseColor(c.code)}">
+     <div class="chead"><div><span class="code">${esc(c.code)}</span><h3>${esc(c.name)}</h3></div>
+      <div class="sum"><b>${c.score}${c.full ? ' / ' + c.full : ''}</b>คะแนนที่ได้ตอนนี้</div></div>
+     <div class="prog"><i style="--w:${pct}%"></i></div><div class="progt">ส่งแล้ว ${c.done} จาก ${c.items.length} งาน</div>
+     <ul class="items">${c.items.map(i => itemRow(c.code, i)).join('')}</ul></article>`;
+  }).join('');
+  document.getElementById('mebody').innerHTML = (d.courses.length ? tiles + todoBox + cards
+    : `<div class="panel" style="--c:${ME.c}"><h2>ยังไม่มีคะแนน</h2><p>ครูยังไม่ได้ใส่ชื่อของท่านในรายวิชาใด ถ้าคิดว่าไม่ถูกต้อง แจ้งครูได้เลย</p></div>`) +
+    `<div class="meta"><span>ข้อมูล ณ ${new Date(d.updatedAt).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'})}</span><button class="btn" id="logout">${svg('logout')}ออกจากระบบ</button></div>`;
+  document.getElementById('logout').addEventListener('click', () => { setAccount(null); route(); });
+}
+
+/* ===== บันทึกการเข้าเว็บ: หน้าไหน นานเท่าไร (นับเฉพาะเวลาที่เปิดหน้านั้นอยู่จริง) ===== */
+let visitor = store.get('kf.visitor');
+if (!/^[A-Za-z0-9_-]{8,40}$/.test(visitor || '')) { visitor = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); store.set('kf.visitor', visitor); }
+const device = matchMedia('(pointer:coarse)').matches ? 'มือถือ' : 'คอมพิวเตอร์';
+let view = null, lastInfo = null;
+function pageInfo(h, id, ws) {
+  if (ws) {
+    const code = h.slice(3, 13), w = (SHEETS[code] || []).find(x => x.id === h.slice(14));
+    return {page:'อ่านใบงาน', course:code, item:w ? w.title : ''};
+  }
+  return {page: id === 'home' ? 'หน้าแรก' : PAGES.find(p => p.id === id).label, course:'', item:''};
+}
+function startView(info, resumed) { view = {...info, resumed, since: performance.now()}; lastInfo = info; }
+function flushView() {
+  if (!view || !API) { view = null; return; }
+  const seconds = Math.round((performance.now() - view.since) / 1000);
+  const body = JSON.stringify({action:'visit', session: account ? account.session : '', visitor, device, seconds,
+    page:view.page, course:view.course, item:view.item, resumed:view.resumed});
+  view = null;
+  if (seconds < 1) return;
+  if (!(navigator.sendBeacon && navigator.sendBeacon(API, new Blob([body], {type:'text/plain;charset=utf-8'})))) {
+    fetch(API, {method:'POST', body, keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}}).catch(() => {});
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushView();
+  else if (lastInfo && !view) startView(lastInfo, true);
+});
+addEventListener('pagehide', flushView);
+
+function route() {
+  const h = location.hash.slice(1);
+  const ws = h.startsWith('ws-') && viewer(h);
+  const id = ws ? 'sheets' : views[h] ? h : 'home';
+  flushView();
+  app.innerHTML = ws || views[id]();
+  nav.querySelectorAll('a').forEach(a => a.dataset.id === id ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest', inline:'center'});
+  if (h === 'timetable') document.getElementById('timetable').scrollIntoView();
+  else if (ws || views[h] || !h) scrollTo(0, 0);
+  document.title = id === 'home' ? 'ห้องเรียนครูแฟลก' : (ws ? document.querySelector('.wsh').textContent : PAGES.find(p => p.id === id).label) + ' · ห้องเรียนครูแฟลก';
+  startView(pageInfo(h, id, ws), false);
+  if (id === 'me') { bindLogin(); if (account) loadMe(); }
+}
+paintWho();
+addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>
