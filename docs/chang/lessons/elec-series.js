@@ -1,0 +1,33 @@
+import { WIRE, amp, ohm, volt, watt, par, wire, flow, drift, bench, bulb, psu, down, pins, swap, tile, S, sch, Q, K, step } from './elec-kit.js';
+
+const VS = 12, RL = 40;
+/** หลอด 12 V 40 Ω n ดวง; out = ดวงที่ถอดออก (0 = ไม่มี) */
+export function solve({ mode, n, out }) {
+  const o = +out > +n ? 0 : +out, live = i => i !== o; if (mode === 'series') { const i = o ? 0 : VS / (RL * n); return { i, r: o ? Infinity : RL * n, each: Array.from({ length: n }, () => i), v: o ? 0 : VS / n, o }; }
+  const each = Array.from({ length: n }, (_, k) => live(k + 1) ? VS / RL : 0), i = each.reduce((a, b) => a + b, 0); return { i, r: par(...each.map(e => e ? RL : Infinity)), each, v: VS, o };
+}
+const glowOf = i => (i / .3) ** 1.6;   // ไส้หลอดหรี่เร็วกว่ากระแสที่ลดลง
+
+function build(root, st) {
+  pins(root, { psu: [-6.4, 3, 0], bulb: [2.4, 2.4, .1], wire: [-1.2, .3, -2.8], branch: [5.6, .3, 1.6], sign: [1.6, 4.9, -4] }); bench(root, 18, 8.6); const P = psu(root, { at: [-6.2, 0, -.6], text: '12.0 V' }), sg = tile(root, { at: [1.6, 4.9, -3.9], w: 9, h: 1.5, d: .3, text: '', size: .62, part: 'sign' });
+  for (const x of [-2, 5.2]) wire(root, [[x, -.1, -4], [x, 4.2, -4]], 0xb9c0c8, { part: 'sign', r: .12 });
+  const V = swap(root, (g, key) => { const [m, n] = key.split('|'), ser = m === 'series', X = i => 1.6 + (i - (n - 1) / 2) * 3.6, B = Array.from({ length: +n }, (_, i) => bulb(g, ser ? { at: [X(i), 0, -.2] } : { at: [X(i), 0, -.2], ry: -Math.PI / 2 }));
+    if (ser) { const W = [wire(g, [...down(P.p), [-3.4, .2, 1.88], [-3.4, .2, -.2], B[0].a])], loop = [W[0]]; B.forEach((b, i) => { loop.push([[X(i) - .9, .5, -.2], [X(i), 1.9, -.2], [X(i) + .9, .5, -.2]]); loop.push(i < n - 1 ? wire(g, [b.b, B[i + 1].a]) : wire(g, [b.b, [X(i) + 2.2, .2, -.2], [X(i) + 2.2, .2, 2.8], [-6.1, .2, 2.8], ...down(P.n).reverse()], WIRE.black)); }); return { B, F: [flow(g, loop, 46)] }; }
+    const zt = -2.8, zb = 2.8, F = B.map((b, i) => { const up = wire(g, [...down(P.p), [-3.4, .2, 1.88], [-3.4, .2, zt], [X(i), .2, zt], b.a]), dn = wire(g, [b.b, [X(i), .2, zb], [-6.1, .2, zb], ...down(P.n).reverse()], WIRE.black, { part: i === n - 1 ? 'branch' : 'wire' }); return flow(g, [up, [[X(i), .5, -1], [X(i), 1.9, -.2], [X(i), .5, .7]], dn], 30); }); return { B, F }; }); let t = 0;
+  return { update(dt) { const s = solve(st), k = V(st.mode + '|' + st.n); t += st.playing ? dt : 0; k.B.forEach((b, i) => { b.g.children.forEach((c, j) => { if (j > 3) c.visible = s.o !== i + 1; }); b.set(glowOf(s.each[i])); }); k.F.forEach((f, i) => f(drift(t * (st.mode === 'series' ? s.i * 7 : 2)), (st.mode === 'series' ? s.i : s.each[i]) ? 1 : 0)); sg.set(st.mode === 'series' ? `อนุกรม  แต่ละดวงได้ ${volt(s.v)}` : `ขนาน  กระแสรวม ${amp(s.i)}`, st.mode === 'series' ? 0xcfe2f8 : 0xffe3bd); },
+    pick: p => p === 'bulb' ? { out: st.out ? 0 : 1 } : undefined };
+}
+const schematic = st => { const s = solve(st), n = +st.n, ser = st.mode === 'series', on = i => s.each[i] > 0; return sch(180, `ผัง${ser ? 'อนุกรม' : 'ขนาน'} ${n} หลอด`, s.i > 0, ser ? S.w(46, 90, 46, 36, 320, 36, 320, 150, 46, 150, 46, 90) : S.w(46, 90, 46, 36, 120 + (n - 1) * 90, 36) + S.w(46, 90, 46, 150, 120 + (n - 1) * 90, 150), S.bat(46, 94, '12 V'), ...Array.from({ length: n }, (_, i) => { const x = 120 + i * (ser ? 72 : 90); return ser ? S.lamp(x, 36, on(i), s.o === i + 1 ? 'ถอด' : '', 0) : S.w(x, 36, x, 150) + S.lamp(x, 93, on(i), s.o === i + 1 ? 'ถอด' : '') + S.dot(x, 36) + S.dot(x, 150); })); };
+const N = { mode: 'series', n: 3, out: 0 };
+export default {
+  id: 'series', title: 'อนุกรมและขนาน', en: 'Series & parallel', view: { from: [2, 12, 17], at: [0, 2, 0], size: [18.6, 12] }, state: { ...N, mode: 'parallel' }, build, live_: { schematic },
+  live: st => { const s = solve(st); return `<b>${st.mode === 'series' ? 'อนุกรม' : 'ขนาน'} ${st.n} ดวง</b><span>กระแสรวม ${amp(s.i)}</span>`; }, hint: 'แตะหลอดเพื่อถอดดวงที่ 1',
+  parts: [K('psu', 'แหล่งจ่าย', 'Supply', 'จ่าย 12 V คงที่'), K('bulb', 'หลอดไฟ', 'Lamps', 'เหมือนกันทุกดวง 12 V 0.3 A แตะเพื่อถอดดวงแรก'), K('wire', 'สายร่วม', 'Main wire', 'กระแสรวมไหลผ่านสายนี้ ต่อขนานหลายดวงสายนี้ร้อนที่สุด'), K('branch', 'สายแยก', 'Branch', 'วงจรขนาน กระแสแบ่งไปแต่ละทาง'), K('sign', 'ป้ายสรุป', 'Summary', 'แรงดันหรือกระแสตอนนี้')],
+  overview: `<p class="lead">ต่อเรียงกันเป็นทางเดียวคืออนุกรม ต่อแยกหลายทางคือขนาน ไฟในบ้านต่อขนานทั้งหมด</p><div data-live="schematic"></div>
+  <table><tr><th></th><th>อนุกรม</th><th>ขนาน</th></tr><tr><td>กระแส</td><td>เท่ากันทุกตัว</td><td>รวมกัน</td></tr><tr><td>แรงดัน</td><td>แบ่งกัน</td><td>เท่ากันทุกตัว</td></tr><tr><td>ความต้านทานรวม</td><td>R₁ + R₂ + …</td><td>1 ÷ (1/R₁ + 1/R₂ + …)</td></tr><tr><td>ขาดหนึ่งตัว</td><td>ดับหมด</td><td>ตัวอื่นติดปกติ</td></tr></table>
+  <p class="danger"><b>ต่อขนานเพิ่มเรื่อย ๆ กระแสในสายร่วมเพิ่มตาม</b> ปลั๊กพ่วงเสียบหลายตัวจนสายไหม้มาจากเหตุนี้</p>`,
+  steps: [step('อนุกรม 1 ดวง', 'ได้ 12 V เต็ม สว่างปกติ', { ...N, n: 1 }, 'bulb'), step('อนุกรม 3 ดวง', 'แบ่งกันดวงละ 4 V หรี่ทุกดวง', N, 'sign'), step('ถอดหนึ่งดวง', 'ทางขาด ดับทั้งแถว', { ...N, out: 1 }, 'bulb'), step('ขนาน 3 ดวง', 'ทุกดวงได้ 12 V กระแสรวม 0.9 A', { ...N, mode: 'parallel' }, 'wire'), step('ถอดหนึ่งดวง', 'อีกสองดวงติดเหมือนเดิม', { ...N, mode: 'parallel', out: 1 }, 'branch')],
+  controls: [{ type: 'html', live: 'schematic' }, { type: 'seg', key: 'mode', label: 'การต่อ', options: [['series', 'อนุกรม'], ['parallel', 'ขนาน']] }, { type: 'seg', key: 'n', label: 'จำนวนหลอด', options: [1, 2, 3].map(n => [n, n + ' ดวง']) }, { type: 'seg', key: 'out', label: 'ถอดหลอด', options: [[0, 'ไม่ถอด'], [1, 'ดวงที่ 1'], [2, 'ดวงที่ 2'], [3, 'ดวงที่ 3']] }],
+  readout: st => { const s = solve(st); return { big: [amp(s.i), 'กระแสรวม'], rows: [['ความต้านทานรวม', ohm(s.r)], ['แรงดันต่อดวง', volt(s.v)], ['กำลังรวม', watt(VS * s.i)]], note: +st.out > +st.n ? `มีแค่ ${st.n} ดวง จึงไม่ได้ถอดดวงใด` : s.o ? st.mode === 'series' ? 'ขาดจุดเดียว ดับหมด' : 'ดวงที่เหลือไม่กระทบ' : st.mode === 'series' ? `40 × ${st.n} = ${40 * st.n} Ω` : `40 ÷ ${st.n} = ${ohm(40 / st.n)} ตัวเท่ากันใช้ R ÷ n ได้` }; },
+  quiz: [Q('หลอดในบ้านต่อกันแบบใด', ['ขนาน', 'อนุกรม', 'ลัดวงจร', 'สลับกัน'], 0, 'ทุกดวงต้องได้ 230 V และเปิดปิดแยกกันได้'), Q('40 Ω สองตัวขนานกันได้เท่าใด', ['20 Ω', '80 Ω', '40 Ω', '10 Ω'], 0, '40 ÷ 2'), Q('12 V ต่ออนุกรมหลอดเหมือนกัน 4 ดวง แต่ละดวงได้', ['3 V', '12 V', '48 V', '4 V'], 0, '12 ÷ 4'), Q('ขนานสามทาง ทางละ 2 A กระแสรวมเท่าใด', ['6 A', '2 A', '0.67 A', '8 A'], 0, '2 + 2 + 2'), Q('ไฟประดับแบบอนุกรมดับทั้งเส้น สาเหตุที่น่าสงสัยก่อนคือ', ['หลอดขาดหนึ่งดวง', 'แรงดันสูงเกิน', 'ทุกดวงเสียพร้อมกัน', 'สายสั้นไป'], 0, 'อนุกรมขาดจุดเดียวดับหมด')]
+};

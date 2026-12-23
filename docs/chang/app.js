@@ -1,0 +1,471 @@
+import { THREE, res, studio, paint, setAccent, highlight, partOf, clamp, mix } from './kit.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { TRADES, ready } from './curriculum.js';
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const main = $('#main'), load = $('#load'), trade = document.body.dataset.trade;
+const icon = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I = {
+  plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', turn: 'M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7', home: 'M4 11l8-7 8 7M6 10v10h12V10', tag: 'M3 12V4h8l10 10-8 8zM7.500 8.500h.01',
+  pause: 'M8 5v14M16 5v14', play: 'M7 4l13 8-13 8z', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', ok: 'M4 12.500l5 5L20 6.500'
+};
+const TABS = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']];
+
+/* จำบทที่เรียนจบไว้ในเครื่องของนักเรียน */
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('chang.done')) || {}; } catch { return {}; } },
+  done(k) { try { localStorage.setItem('chang.done', JSON.stringify({ ...this.get(), [k]: 1 })); } catch { /* โหมดส่วนตัว: ไม่จำก็ยังเรียนได้ */ } }
+};
+/** โหลดไฟล์บทเมื่อเปิดบทนั้น */
+const lesson = (t, id) => import(`./lessons/${t}-${id}.js`).then(m => m.default);
+
+/* ---------- ฉาก 3 มิติ ---------- */
+let gl = null, cam, orbit, scene, floor, sun, current = null, built = {};
+function initGL() {
+  if (gl !== null) return gl;
+  try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { return gl = false; }
+  gl.localClippingEnabled = true;
+  gl.shadowMap.enabled = true;
+  gl.shadowMap.type = THREE.PCFShadowMap;
+  scene = new THREE.Scene();
+  gl.toneMapping = THREE.NeutralToneMapping;
+  scene.environment = studio(gl); scene.environmentIntensity = .62;
+  sun = new THREE.DirectionalLight(0xfff4e6, 2.6);
+  sun.position.set(-7, 16, 14); sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(innerWidth > 960 ? 2048 : 1024); sun.shadow.radius = 3; sun.shadow.bias = -.0012; sun.shadow.normalBias = .05;
+  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 50 });
+  scene.add(sun, sun.target);
+  floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .26 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  // ตารางบนพื้น จางหายไปรอบนอก
+  const grid = paint(2048, 2048, (c, w) => {
+    c.strokeStyle = '#7a5c36'; c.lineWidth = 2;
+    for (let i = 0; i <= 32; i++) { const p = i * 64; c.globalAlpha = i % 4 ? .2 : .42; c.beginPath(); c.moveTo(p, 0); c.lineTo(p, w); c.moveTo(0, p); c.lineTo(w, p); c.stroke(); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in';
+    const f = c.createRadialGradient(w / 2, w / 2, w * .12, w / 2, w / 2, w / 2); f.addColorStop(0, '#000'); f.addColorStop(1, 'transparent'); c.fillStyle = f; c.fillRect(0, 0, w, w);
+  });
+  const tiles = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), new THREE.MeshBasicMaterial({ map: grid.tex, transparent: true, depthWrite: false, toneMapped: false }));
+  tiles.position.z = -.01; tiles.renderOrder = -1; floor.add(tiles);
+  cam = new THREE.PerspectiveCamera(28, 1, .5, 200);
+  orbit = new OrbitControls(cam, gl.domElement);
+  Object.assign(orbit, { enableDamping: true, dampingFactor: .1, enablePan: false, rotateSpeed: .5, minPolarAngle: .15, maxPolarAngle: 1.62 });
+  orbit.addEventListener('start', () => $('.hint')?.style.setProperty('opacity', 0));
+  return gl;
+}
+/** วัตถุแรกของชิ้นส่วน at ของชิ้นเดี่ยวเป็นพิกัดของกลุ่มที่ชิ้นนั้นอยู่ */
+function hostOf(root, id) { let h = null; root.traverse(o => { if (!h && o.userData.part === id) h = o; }); return h.isMesh ? h.parent : h; }
+function model(t, L) {
+  const key = t + '/' + L.id;
+  if (built[key]) return built[key];
+  const root = new THREE.Group(), st = { ...structuredClone(L.state), playing: true }, m = L.build(root, st);
+  m.update(0);
+  root.updateMatrixWorld(true);
+  // still: จุดชี้ไม่หมุนตามชิ้นส่วน 1 = ตัวชิ้นเองหมุน 2 = กลุ่มที่ครอบอยู่หมุน
+  const still = {};
+  for (const p of L.parts) if (p.still) {
+    const h = hostOf(root, p.id), a = p.still > 1 ? h.parent : h;
+    still[p.id] = { a, off: a.parent.worldToLocal(h.localToWorld(new THREE.Vector3(...p.at))).sub(a.position) };
+  }
+  const b = new THREE.Box3().setFromObject(root);
+  // เก็บโมเดลไว้ไม่เกิน 3 บท คืนหน่วยความจำการ์ดจอของบทที่เปิดนานแล้ว
+  const old = Object.keys(built).filter(k => built[k] !== current)[0];
+  if (Object.keys(built).length > 2 && old) {
+    scene.remove(built[old].root);
+    built[old].root.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => m?.map?.dispose()); });
+    delete built[old];
+  }
+  return built[key] = { key, t, L, root, st, m, still, low: b.min.y };
+}
+/** รูปย่อของบท ถ่ายไว้ล่วงหน้า (ดู README) */
+const thumb = (t, id) => `<img alt="" loading="lazy" src="../thumb/${t}-${id}.webp">`;
+function show(B) {
+  for (const k in built) if (built[k] !== B) scene.remove(built[k].root);
+  scene.add(B.root);
+  floor.position.y = B.low - .03;
+  setAccent(TRADES[B.t].hot);
+}
+/** ระยะกล้องที่เห็นโมเดลทั้งชิ้นในกรอบสัดส่วน a */
+function frame(L, a, c = cam) {
+  const [w, h] = L.view.size, at = new THREE.Vector3(...L.view.at), dir = new THREE.Vector3(...L.view.from).sub(at).normalize();
+  const d = Math.max(h, w / a) / 2 / Math.tan(c.fov * Math.PI / 360) * 1.12;
+  c.aspect = a; c.position.copy(at).addScaledVector(dir, d); c.lookAt(at); c.updateProjectionMatrix();
+  return { at, d };
+}
+/** ถ่ายภาพนิ่งจากโมเดล ใช้ทำรูปการ์ดและรูปชิ้นส่วน */
+function shoot(w, h, setup) {
+  const size = gl.getSize(new THREE.Vector2()), pr = gl.getPixelRatio(), c = new THREE.PerspectiveCamera(28, w / h, .1, 200), r0 = res.value.clone();
+  gl.setPixelRatio(1); gl.setSize(w * 2, h * 2, false); res.value.set(w * 1.3, h * 1.3);
+  const undo = setup(c);
+  gl.render(scene, c);
+  const url = gl.domElement.toDataURL('image/webp', .9);
+  undo?.();
+  gl.setPixelRatio(pr); gl.setSize(size.x, size.y, false); res.value.copy(r0);
+  return url;
+}
+const portraits = {};
+function portrait(B) {
+  return portraits[B.key] ??= (() => {
+    const prev = current; show(B);
+    const u = shoot(440, 330, c => { frame(B.L, 4 / 3, c); });
+    if (prev && prev !== B) show(prev);
+    return u;
+  })();
+}
+function partShot(B, id) {
+  const key = B.key + '/' + id;
+  return portraits[key] ??= shoot(156, 124, c => {
+    const back = [], bb = new THREE.Box3(), tmp = new THREE.Box3(), fv = floor.visible;
+    B.root.traverse(o => {
+      if (!o.isMesh && !o.isSprite) return;
+      const host = o.userData.hull ? o.parent : o;
+      const mine = partOf(host) === id && !o.userData.fx && !o.isSprite;
+      back.push([o, o.layers.mask]);
+      o.layers.set(mine ? 0 : 5);
+      if (mine && o === host) { if (!o.isInstancedMesh) o.geometry.computeBoundingBox(); bb.union(tmp.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }
+    });
+    floor.visible = false;
+    const s = bb.getBoundingSphere(new THREE.Sphere()), dir = new THREE.Vector3(...B.L.view.from).sub(new THREE.Vector3(...B.L.view.at)).normalize().add(new THREE.Vector3(.25, .12, 0)).normalize();
+    c.position.copy(s.center).addScaledVector(dir, s.radius / Math.sin(14 * Math.PI / 180) * .98); c.lookAt(s.center);
+    return () => { back.forEach(([o, m]) => o.layers.mask = m); floor.visible = fv; };
+  });
+}
+
+/* ---------- หน้าบทเรียน ---------- */
+let ui = null;
+function lessonPage(t, L, chapter) {
+  const T = TRADES[t], B = model(t, L), st = B.st;
+  current = B;
+  const ix = ready(t).findIndex(r => r.id === L.id), chs = T.chapters, own = ready(t)[ix].c;
+  main.innerHTML = `<div class="lab">
+    <section class="stage" aria-label="โมเดล 3 มิติ ${L.title}"><svg class="lines" aria-hidden="true"></svg><div class="tags"></div>
+      <div class="live" aria-hidden="true"></div><div class="hint">${L.hint || (innerWidth > 960 ? 'ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม' : 'ลากเพื่อหมุนโมเดล')}</div>
+      <div class="tools"><button data-t="play" aria-label="หยุดภาพ">${icon(I.pause)}</button><button data-t="tag" aria-label="ป้ายชื่อ" aria-pressed="true">${icon(I.tag)}</button><button data-t="in" aria-label="ซูมเข้า">${icon(I.plus)}</button><button data-t="out" aria-label="ซูมออก">${icon(I.minus)}</button><button data-t="turn" aria-label="หมุน 45 องศา">${icon(I.turn)}</button><button data-t="home" aria-label="กลับมุมเดิม">${icon(I.home)}</button></div>
+    </section>
+    <section class="strip" aria-label="เลือกบทเรียน"></section>
+    <section class="panel"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" id="t-${k}" data-tab="${k}" aria-controls="body">${n}</button>`).join('')}</div>
+      <div class="body" id="body" role="tabpanel" tabindex="0"></div>
+      <div class="foot"><span>${chs[own][0]} · บทที่ ${chs[own][1].findIndex(l => l[1] === L.id) + 1} จาก ${chs[own][1].length}</span><button class="btn" data-go="-1" aria-label="ย้อนกลับ">${icon(I.left)}</button><button class="btn fill" data-go="1">ถัดไป ${icon(I.right)}</button></div>
+    </section></div>`;
+  const stage = $('.stage'), body = $('#body');
+  ui = { t, L, B, st, stage, body, tab: '', step: 0, part: null, ans: [], chapter: chapter ?? own, tagsOn: true, live: '' };
+
+  if (initGL()) {
+    stage.prepend(gl.domElement); show(B); resize(); view(); watch.disconnect(); watch.observe(stage);
+    const tags = $('.tags'), lines = $('.lines');
+    ui.tags = L.parts.filter(p => p.at).map(p => {
+      const b = document.createElement('button');
+      b.className = 'tag'; b.textContent = p.short || p.name; b.onclick = () => pick(p.id, true);
+      tags.append(b);
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      ln.innerHTML = '<path fill="none"/><circle r="2.6"/>'; lines.append(ln);
+      return { p, b, ln, host: hostOf(B.root, p.id), still: B.still[p.id], x: null, y: 0, w: 0 };
+    });
+    tapToPick(gl.domElement);
+  } else stage.insertAdjacentHTML('afterbegin', '<div class="err"><p><b>เครื่องนี้แสดงภาพ 3 มิติไม่ได้</b><br>ลองเปิดด้วย Chrome หรือ Edge รุ่นใหม่ เนื้อหาและแบบทดสอบยังอ่านได้ตามปกติ</p></div>');
+
+  $('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); };
+  $('.tabs').onkeydown = e => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+    const i = (TABS.findIndex(x => x[0] === ui.tab) + d + TABS.length) % TABS.length; tab(TABS[i][0]); $('#t-' + ui.tab).focus();
+  };
+  $('.tools').onclick = e => { const b = e.target.closest('button'); if (b) tool(b.dataset.t, b); };
+  $('.foot').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); };
+  strip();
+  playIcon();
+  tab('overview');
+}
+
+/* บทเดียวเดินครบ ภาพรวม → ชิ้นส่วน → ขั้นตอน (ทีละขั้น) → ปรับค่า → ทดสอบ → บทถัดไป */
+function go(d) {
+  if (ui.tab === 'steps') { const n = ui.step + d; if (n >= 0 && n < ui.L.steps.length) return step(n); }
+  const i = TABS.findIndex(x => x[0] === ui.tab) + d, r = ready(ui.t), k = r.findIndex(x => x.id === ui.L.id) + d;
+  if (TABS[i]) { ui.step = d < 0 ? ui.L.steps.length - 1 : 0; tab(TABS[i][0]); }
+  else if (r[k]) location.hash = r[k].id;
+}
+function foot() {
+  const i = TABS.findIndex(x => x[0] === ui.tab), r = ready(ui.t), k = r.findIndex(x => x.id === ui.L.id);
+  $('[data-go="-1"]').disabled = i === 0 && !r[k - 1];
+  const nx = $('[data-go="1"]'); nx.disabled = i === TABS.length - 1 && !r[k + 1];
+}
+
+function strip() {
+  const { t, L } = ui, chs = TRADES[t].chapters, [name, ls] = chs[ui.chapter], done = store.get(), el = $('.strip');
+  el.innerHTML = `<button class="chap" aria-expanded="false" aria-controls="menu">${name} ${icon(I.down)}</button><span>หมวด ${ui.chapter + 1} จาก ${chs.length}</span>
+    <div class="menu" id="menu" hidden>${chs.map(([n, l], i) => { const k = l.filter(x => x[1]).length; return `<button data-c="${i}"${i === ui.chapter ? ' aria-current="true"' : ''}><i>${i + 1}</i><span><b>${n}</b><small>${l.length} บท · ${k ? 'พร้อมเรียน ' + k : 'เร็ว ๆ นี้'}</small></span></button>`; }).join('')}</div>
+    <div class="cards">${ls.map(([n, id, count], i) => id
+      ? `<a class="card" href="#${id}"${id === L.id ? ' aria-current="page"' : ''}><i>${i + 1}</i>${thumb(t, id)}<span><b>${n}</b><small>${count} ชิ้นส่วน</small></span>${done[t + '/' + id] ? `<span class="ok" role="img" aria-label="เรียนจบแล้ว">${icon(I.ok)}</span>` : ''}</a>`
+      : `<div class="card soon"><i>${i + 1}</i><span><b>${n}</b><small>เร็ว ๆ นี้</small></span></div>`).join('')}</div>`;
+  const row = $('.cards'), now = $('.card[aria-current]'); if (now) row.scrollLeft += now.getBoundingClientRect().left - row.getBoundingClientRect().left - 60;
+  const menu = $('.menu'), btn = $('.chap');
+  btn.onclick = () => { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', !menu.hidden); if (!menu.hidden) $('[aria-current]', menu)?.focus(); };
+  menu.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { ui.chapter = +b.dataset.c; strip(); $('.chap').focus(); } };
+}
+document.addEventListener('click', e => { const m = $('.menu'); if (m && !m.hidden && !e.target.closest('.menu,.chap')) $('.chap').click(); });
+document.addEventListener('keydown', e => { const m = $('.menu'); if (e.key === 'Escape' && m && !m.hidden) { $('.chap').click(); $('.chap').focus(); } });
+
+function tab(k) {
+  const { L, st, body } = ui;
+  if (ui.tab === 'steps' && k !== 'steps' && L.leaveSteps) Object.assign(st, L.leaveSteps);
+  ui.tab = k;
+  $$('.tabs button').forEach(b => { const on = b.dataset.tab === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  body.setAttribute('aria-labelledby', 't-' + k);
+  if (k !== 'parts') mark(null);
+  if (k === 'overview') body.innerHTML = `<h2>${L.title}</h2><p class="en" lang="en">${L.en}</p>${L.overview}`;
+  if (k === 'parts') {
+    body.innerHTML = `<p class="note">แตะรายการเพื่อดูว่าชิ้นนั้นอยู่ตรงไหนในโมเดล</p><ul class="plist">${L.parts.map(p => `<li><button data-p="${p.id}" aria-pressed="false">${gl ? `<img alt="" src="${partShot(ui.B, p.id)}">` : ''}<span><b>${p.name} <small lang="en">${p.en}</small></b><span>${p.text}</span></span></button></li>`).join('')}</ul>`;
+    body.onclick = e => { const b = e.target.closest('[data-p]'); if (b) pick(b.dataset.p); };
+  }
+  if (k === 'steps') {
+    body.innerHTML = `<ol class="slist">${L.steps.map((s, i) => `<li><button data-s="${i}"><i>${i + 1}</i><span><b>${s.title}</b><span>${s.text}</span></span></button></li>`).join('')}</ol>`;
+    body.onclick = e => { const b = e.target.closest('[data-s]'); if (b) step(+b.dataset.s); };
+    step(ui.step);
+  }
+  if (k === 'controls') controls();
+  if (k === 'quiz') quiz();
+  body.scrollTop = 0;
+  sync(); foot();
+}
+function step(i) {
+  ui.step = i;
+  Object.assign(ui.st, ui.L.steps[i].set, { playing: true });
+  $$('[data-s]').forEach((b, j) => j === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  mark(ui.L.steps[i].focus);
+  playIcon(); foot();
+}
+function mark(id) {
+  ui.part = id;
+  highlight(ui.B.root, id);
+  ui.tags?.forEach(g => g.b.classList.toggle('on', g.p.id === id));
+}
+function pick(id, scroll) {
+  const off = ui.part === id && ui.tab === 'parts';
+  if (ui.tab !== 'parts') tab('parts');
+  mark(off ? null : id);
+  $$('[data-p]').forEach(b => { const on = b.dataset.p === ui.part; b.setAttribute('aria-pressed', on); if (on && scroll && innerWidth > 960) b.scrollIntoView({ block: 'center' }); });
+}
+function controls() {
+  const { L, st, body } = ui;
+  body.innerHTML = L.controls.map((c, i) => c.type === 'html' ? `<div data-live="${c.live}"></div>`
+    : c.type === 'range' ? `<div class="ctl"><label class="row" for="c${i}"><span>${c.label}</span><output data-o="${i}"></output></label><input type="range" id="c${i}" data-i="${i}" min="${c.min}" max="${c.max}" step="${c.step}"></div>`
+      : `<fieldset class="ctl seg"><legend>${c.label}</legend><div>${c.options.map(([, n], j) => `<button data-i="${i}" data-j="${j}">${n}</button>`).join('')}</div></fieldset>`).join('') + '<div class="out"></div>';
+  body.oninput = e => {
+    const c = L.controls[e.target.dataset.i]; if (!c) return;
+    if (c.run) c.run(st, +e.target.value); else st[c.key] = +e.target.value;
+    if (c.pause && st.playing) { st.playing = false; playIcon(); }
+    sync();
+  };
+  body.onclick = e => { const b = e.target.closest('[data-j]'); if (b) { const c = L.controls[b.dataset.i], v = c.options[b.dataset.j][0]; if (c.run) c.run(st, v); else st[c.key] = v; sync(); } };
+}
+/** ปรับหน้าจอให้ตรงกับสถานะของโมเดล */
+let lastOut = '';
+function sync() {
+  const { L, st, body } = ui;
+  $$('[data-live]', body).forEach(el => { const h = L.live_[el.dataset.live](st); if (el.innerHTML0 !== h) { el.innerHTML = h; el.innerHTML0 = h; } });
+  if (ui.tab !== 'controls') return;
+  L.controls.forEach((c, i) => {
+    if (c.type === 'range') { const r = $(`#c${i}`), o = $(`[data-o="${i}"]`), v = st[c.key]; if (document.activeElement !== r || st.playing) r.value = v; o.textContent = c.fmt(v); r.setAttribute('aria-valuetext', c.fmt(v)); }
+    if (c.type === 'seg' || c.on) $$(`[data-i="${i}"]`, body).forEach((b, j) => b.setAttribute('aria-pressed', c.on ? c.on(st, c.options[j][0]) : c.options[j][0] === st[c.key]));
+  });
+  const r = L.readout(st), h = `<div class="big"><b>${r.big[0]}</b><span>${r.big[1]}</span></div><dl>${r.rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p>${r.note}</p>`, out = $('.out');
+  if (h !== lastOut || !out.innerHTML) out.innerHTML = lastOut = h;
+  out.classList.toggle('warn', !!r.warn);
+}
+function quiz() {
+  const { L, body, ans } = ui, n = L.quiz.length, all = ans.filter(a => a != null).length === n, ok = L.quiz.filter((q, i) => ans[i] === q.a).length;
+  body.innerHTML = `<h2>ทดสอบตัวเอง</h2><p class="note">${n} ข้อ เลือกแล้วเห็นเฉลยทันที ทำใหม่ได้ไม่จำกัด</p>` + L.quiz.map((q, i) => `<fieldset class="q"><legend>${i + 1}. ${q.q}</legend>${q.c.map((c, j) => {
+    const a = ans[i], cls = a == null ? '' : j === q.a ? 'good' : j === a ? 'bad' : '';
+    return `<button data-q="${i}" data-a="${j}" class="${cls}"${a == null ? '' : ' disabled'}>${c}${cls === 'good' ? ' <b>ถูกต้อง</b>' : cls === 'bad' ? ' <b>ยังไม่ถูก</b>' : ''}</button>`;
+  }).join('')}${ans[i] == null ? '' : `<p>${q.why}</p>`}</fieldset>`).join('') + (all ? `<div class="score" role="status"><b>${ok} / ${n}</b><p>${ok === n ? 'เยี่ยมมาก เข้าใจครบทุกข้อ' : ok >= n * .6 ? 'ผ่านแล้ว ลองอ่านเฉลยข้อที่พลาดอีกครั้ง' : 'ลองกลับไปดูขั้นตอนและปรับค่าอีกครั้ง แล้วทำใหม่'}</p><button class="btn" data-again>ทำใหม่</button></div>` : '');
+  body.onclick = e => {
+    const b = e.target.closest('[data-q]');
+    if (b) { const y = body.scrollTop, i = +b.dataset.q; ans[i] = +b.dataset.a; quiz(); body.scrollTop = y; if (L.quiz.every((_, k) => ans[k] != null)) { store.done(ui.B.key); strip(); } }
+    if (e.target.closest('[data-again]')) { ui.ans.length = 0; quiz(); body.scrollTop = 0; $('.panel').scrollIntoView({ block: 'nearest' }); }
+  };
+}
+
+function playIcon() {
+  const b = $('[data-t=play]'), on = ui.st.playing;
+  b.innerHTML = icon(on ? I.pause : I.play); b.setAttribute('aria-label', on ? 'หยุดภาพ' : 'เล่นต่อ');
+}
+function tool(k, b) {
+  if (k === 'play') { ui.st.playing = !ui.st.playing; playIcon(); }
+  if (k === 'tag') { ui.tagsOn = !ui.tagsOn; b.setAttribute('aria-pressed', ui.tagsOn); $('.tags').hidden = !ui.tagsOn; $('.lines').style.display = ui.tagsOn ? '' : 'none'; }
+  if (!gl) return;
+  const v = cam.position.clone().sub(orbit.target);
+  if (k === 'in' || k === 'out') cam.position.copy(orbit.target).add(v.setLength(clamp(v.length() * (k === 'in' ? .82 : 1.22), orbit.minDistance, orbit.maxDistance)));
+  if (k === 'turn') {   // โมเดลผ่าครึ่งหมุนได้เฉพาะด้านหน้า สุดทางขวาแล้ววนไปซ้าย
+    const a = Math.atan2(v.x, v.z), to = a > orbit.maxAzimuthAngle - .05 ? orbit.minAzimuthAngle : Math.min(a + Math.PI / 4, orbit.maxAzimuthAngle);
+    cam.position.copy(orbit.target).add(v.applyAxisAngle(new THREE.Vector3(0, 1, 0), to - a));
+  }
+  if (k === 'home') view();
+}
+function view() {
+  const { at, d } = frame(ui.L, cam.aspect);
+  const lim = (ui.L.view.turn || 1e9) * Math.PI / 180;
+  orbit.minAzimuthAngle = -lim; orbit.maxAzimuthAngle = lim;
+  orbit.target.copy(at); orbit.minDistance = d * .3; orbit.maxDistance = d * 1.8; orbit.update();
+}
+function resize() {
+  if (!gl || !ui) return;
+  const w = ui.stage.clientWidth, h = ui.stage.clientHeight; if (!w || !h) return;
+  gl.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, w < 700 ? 1.75 : 2));
+  gl.setSize(w, h, false); res.value.set(w, h);
+  const was = cam.aspect; cam.aspect = w / h; cam.updateProjectionMatrix();
+  if (Math.abs(was - cam.aspect) > .02) view();
+  ui.tags?.forEach(g => g.w = 0);
+}
+const watch = new ResizeObserver(resize);
+
+/* แตะโมเดล: บางชิ้นสั่งงานได้ เช่น สวิตช์ นอกนั้นเปิดคำอธิบาย
+   ลากชิ้นส่วน: บทที่ build คืน drag { through, can(id), start(id), move(จุด), end(near) } ลากได้ ลากที่อื่นยังหมุนกล้อง */
+const ray = new THREE.Raycaster();
+function tapToPick(el) {
+  let p0 = null, held = null;
+  const seen = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+  const aim = (x, y) => { const r = el.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), cam); };
+  const partAt = (x, y) => { aim(x, y); const h = ray.intersectObject(ui.B.root, true).find(h => h.object.isMesh && seen(h.object) && partOf(h.object)); return h && partOf(h.object); };
+  const plane = new THREE.Plane(), hand = new THREE.Vector3();
+  const free = () => { held = null; orbit.enabled = true; el.style.cursor = ''; };
+  el.onpointerdown = e => {
+    if (held) return;
+    p0 = [e.clientX, e.clientY];
+    const D = ui.B.m.drag; if (!D) return;
+    // นิ้วใหญ่กว่าชิ้นเล็ก จึงลองจุดรอบ ๆ ด้วย
+    for (const [x, y] of e.pointerType === 'touch' ? [[0, 0], [0, -14], [14, 0], [-14, 0], [0, 14]] : [[0, 0]]) {
+      const id = partAt(p0[0] + x, p0[1] + y);
+      if (id && D.can(id)) { held = { id, D, pid: e.pointerId }; orbit.enabled = false; $('.hint').style.opacity = 0; break; }
+    }
+  };
+  el.onpointermove = e => {
+    if (!held || held.no || e.pointerId !== held.pid) return;
+    if (!held.on) {
+      if (Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) <= 6) return;
+      if (!held.D.start(held.id)) { held.no = true; return sync(); }
+      held.on = true; el.style.cursor = 'grabbing';
+    }
+    aim(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0));   // ยกชิ้นให้พ้นปลายนิ้ว
+    plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(hand), held.D.through);
+    if (ray.ray.intersectPlane(plane, hand)) held.D.move(hand);
+  };
+  el.onpointercancel = () => { if (held?.on) held.D.end(null); free(); };
+  el.onpointerup = e => {
+    if (held && e.pointerId !== held.pid) return;
+    const h = held; free();
+    if (h?.on) {
+      const px = p => { const v = p.clone().project(cam); return [(v.x + 1) / 2 * el.clientWidth, (1 - v.y) / 2 * el.clientHeight]; }, [x, y] = px(hand), reach = clamp(el.clientWidth * .09, 48, 90);
+      h.D.end(p => { const [a, b] = px(p); return Math.hypot(a - x, b - y) / reach; });
+      return sync();
+    }
+    if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 6) return;
+    const id = partAt(e.clientX, e.clientY), set = id && ui.B.m.pick?.(id);
+    if (set) { Object.assign(ui.st, set); sync(); } else if (ui.L.parts.some(p => p.id === id)) pick(id, true);
+  };
+}
+
+/* ป้ายชื่อเรียงสองข้างของภาพ แล้วลากเส้นไปหาชิ้นส่วน */
+const v3 = new THREE.Vector3();
+function layoutTags(snap) {
+  const W = ui.stage.clientWidth, H = ui.stage.clientHeight, small = W < 700, cols = [[], []];
+  const shown = g => { for (let o = g.host; o; o = o.parent) if (!o.visible) return false; return true; };
+  // เลือกข้างและลำดับใหม่เฉพาะเมื่อหมุนกล้องหรือมีป้ายหายไป ป้ายของชิ้นที่ขยับจึงอยู่กับที่
+  const pose = cam.position.toArray().concat(W, H).map(v => v.toFixed(2)).join() + ui.tags.map(g => +shown(g)).join('') + ui.B.m.settled?.(), moved = pose !== ui.pose; ui.pose = pose;
+  for (const g of ui.tags) {
+    const vis = shown(g);
+    g.b.style.visibility = vis ? '' : 'hidden'; g.ln.style.display = vis ? '' : 'none';
+    if (!vis) continue;
+    if (!g.w) { g.w = g.b.offsetWidth; g.h = g.b.offsetHeight; }
+    if (g.still) g.still.a.parent.localToWorld(v3.copy(g.still.off).add(g.still.a.position)); else g.host.localToWorld(v3.set(...g.p.at));
+    v3.project(cam);
+    g.ax = (v3.x + 1) / 2 * W; g.ay = (1 - v3.y) / 2 * H;
+    // เปลี่ยนข้างเมื่อข้ามกลางภาพมาชัดเจนแล้วเท่านั้น ป้ายจะได้ไม่กระโดดไปมา
+    if (g.side == null || moved && Math.abs(g.ax - W / 2) > 24) g.side = g.ax < W / 2 ? 0 : 1;
+    cols[g.side].push(g);
+  }
+  const gap = small ? 22 : 32, top = small ? 54 : 76, bot = H - (small ? 58 : 66), pad = small ? 6 : 14;
+  // ข้างที่แน่นเกินไป ย้ายป้ายที่อยู่ใกล้กลางที่สุดไปอีกข้าง
+  const cap = Math.min(6, Math.max(1, Math.floor((bot - top) / gap) + 1));
+  for (const s of [0, 1]) while (cols[s].length > cap && cols[1 - s].length < cap) { cols[s].sort((a, b) => Math.abs(a.ax - W / 2) - Math.abs(b.ax - W / 2)); const g = cols[s].shift(); g.side = 1 - s; cols[1 - s].push(g); }
+  if (moved) for (const s of [0, 1]) while (cols[s].length > cols[1 - s].length + 2) {
+    const g = cols[s].reduce((a, b) => Math.abs(a.ax - W / 2) < Math.abs(b.ax - W / 2) ? a : b);
+    if (Math.abs(g.ax - W / 2) > W * .12) break;
+    cols[s].splice(cols[s].indexOf(g), 1); g.side = 1 - s; cols[1 - s].push(g);
+  }
+  cols.forEach((c, s) => {
+    c.sort((a, b) => moved ? a.ay - b.ay : a.rank - b.rank);
+    const place = () => {
+      let y = top, lim = bot - s * 22; // ข้างขวาเว้นที่ให้แถบปุ่ม
+      c.forEach(g => { g.ty = Math.max(y, g.ay - 12); y = g.ty + gap; });
+      for (let i = c.length - 1; i >= 0; i--) { c[i].ty = Math.min(c[i].ty, lim); lim = c[i].ty - gap; }
+    };
+    place();
+    if (moved) {
+      // เส้นของป้ายที่ติดกันไขว้กัน สลับที่กัน
+      const end = g => [s ? W - g.w - pad : pad + g.w, g.ty + g.h / 2], ccw = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+      const cross = (g, k) => { const a = end(g), b = [g.ax, g.ay], p = end(k), q = [k.ax, k.ay]; return ccw(a, b, p) * ccw(a, b, q) < 0 && ccw(p, q, a) * ccw(p, q, b) < 0; };
+      for (let n = 0, go = true; go && n < c.length; n++) { go = false; for (let i = 0; i + 1 < c.length; i++) if (cross(c[i], c[i + 1])) { [c[i], c[i + 1]] = [c[i + 1], c[i]]; place(); go = true; } }
+      c.forEach((g, i) => g.rank = i);
+    }
+    for (const g of c) {
+      const tx = s ? W - g.w - pad : pad, k = snap || g.x == null ? 1 : .18;
+      g.x = mix(g.x ?? tx, tx, k); g.y = mix(g.y, g.ty, k);
+      g.b.style.transform = `translate(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px)`;
+      const ex = g.x + g.w / 2 < g.ax ? g.x + g.w : g.x;
+      g.ln.firstChild.setAttribute('d', `M${ex.toFixed(1)} ${(g.y + g.h / 2).toFixed(1)}L${g.ax.toFixed(1)} ${g.ay.toFixed(1)}`);
+      g.ln.lastChild.setAttribute('cx', g.ax.toFixed(1)); g.ln.lastChild.setAttribute('cy', g.ay.toFixed(1));
+    }
+  });
+}
+
+/* เครื่องช้า: ถ้าภาพต่ำกว่า 25 ภาพต่อวินาทีติดกันราว 2 วินาที ลดความละเอียดและปิดเงา */
+let last = 0, tick = 0, low = false, slow = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - last) / 1000, .1); last = now;
+  if (!ui || document.hidden) return;
+  const { L, st, B } = ui;
+  L.tick?.(st, dt);
+  const live = L.live(st);
+  if (live !== ui.live) $('.live').innerHTML = ui.live = live;
+  if ((ui.tab === 'controls' || ui.tab === 'overview') && st.playing && ++tick % 6 === 0 && L.tick) sync();
+  if (!gl) return;
+  B.m.update(dt);
+  orbit.update();
+  gl.render(scene, cam);
+  if (!low && (slow = dt > .04 ? slow + dt : Math.max(0, slow - dt * 2)) > 2) { low = true; sun.castShadow = false; resize(); }
+  if (ui.tagsOn) layoutTags();
+}
+
+/* ---------- เส้นทาง: /chang/<ช่าง>/#<รหัสบท> ---------- */
+let turn = 0;
+async function route() {
+  const n = ++turn, want = location.hash.slice(1), list = ready(trade), id = list.some(r => r.id === want) ? want : list[0].id;
+  main.setAttribute('aria-busy', 'true');
+  const L = await lesson(trade, id).catch(() => null);
+  if (n !== turn) return;   // กดบทอื่นไปแล้วระหว่างรอ
+  main.removeAttribute('aria-busy');
+  scrollTo(0, 0);
+  if (!L) {
+    ui = null; current = null;
+    main.innerHTML = '<div class="err"><p><b>โหลดบทเรียนไม่สำเร็จ</b><br>ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่</p><button class="btn fill">ลองใหม่</button></div>';
+    $('.err .btn').onclick = () => location.reload();
+    return;
+  }
+  document.title = `${L.title} · ${TRADES[trade].name} · ห้องช่าง 3 มิติ`;
+  initGL();
+  lessonPage(trade, L);
+}
+addEventListener('hashchange', route);
+// สำหรับผู้ทำบทเรียน: คืนภาพย่อเป็น data URL
+window.changShot = async (t, id) => { const L = await lesson(t, id); initGL(); return portrait(model(t, L)); };
+
+// ฉลากบนโมเดลวาดด้วยฟอนต์ของเว็บ จึงรอฟอนต์ก่อน แต่ไม่เกิน 2.5 วินาที ระหว่างนั้นโหลดบทไปพร้อมกัน
+const first = location.hash.slice(1);
+if (ready(trade).some(r => r.id === first) || !first) lesson(trade, first || ready(trade)[0].id).catch(() => {});
+const fonts = Promise.all(['700 40px Kanit', '600 40px "IBM Plex Sans Thai"'].map(f => document.fonts.load(f, 'กA'))).catch(() => {});
+await Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]);
+await route();
+// การ์ดจอเตรียมผิววัสดุครั้งแรกใช้เวลา ให้เสร็จก่อนแล้วค่อยเปิดม่าน
+if (gl && ui) { await gl.compileAsync(scene, cam).catch(() => {}); if (ui) gl.render(scene, cam); }
+performance.mark('ready');
+load.classList.add('off'); setTimeout(() => load.remove(), 350);
+requestAnimationFrame(loop);

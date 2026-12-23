@@ -104,8 +104,8 @@ nav a[aria-current=page]{color:#fff;background:linear-gradient(135deg,color-mix(
 .head h2::after{content:"";display:block;width:78px;height:6px;border-radius:6px;background:var(--rainbow);margin-top:12px}
 
 /* menu cards */
-.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-@media(max-width:900px){.menu{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.menu{grid-template-columns:repeat(2,minmax(0,1fr))}.menu .card:first-child{grid-column:1/-1}}
 .card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:12px 12px 18px;border:2px solid var(--cl);border-radius:24px;background:var(--card);text-decoration:none;transition:border-color .25s,transform .25s,box-shadow .25s;min-height:150px}
 .card:hover{border-color:var(--c);transform:translateY(-6px);box-shadow:0 22px 34px -20px var(--c)}
 .pic{display:block;aspect-ratio:4/3;border-radius:18px;position:relative;margin-bottom:6px;background:radial-gradient(color-mix(in srgb,var(--c) 22%,transparent) 1.3px,transparent 1.8px) 0 0/16px 16px,linear-gradient(160deg,var(--cl),var(--ct))}
@@ -395,6 +395,7 @@ const PAGES = [
 ];
 
 const MENU = [
+ {href:'chang/', img:'chang', label:'ห้องช่าง 3 มิติ', note:'ช่างยนต์ ช่างไฟฟ้า ช่างคอม หมุนดูและลองปรับได้', c:'#b3241c'},
  {href:'#courses', img:'courses', label:'โครงสร้างรายวิชา', note:'หน่วยการเรียนรู้และกลุ่มเรียนของทุกวิชา', c:'#ea7a0c'},
  {href:'#sheets', img:'sheets', label:'ใบงาน', note:'ใบงานทุกวิชา เปิดอ่านในเว็บได้ทันที', c:'#7c3aed'},
  {href:'#activities', img:'activities', label:'รูปกิจกรรม', note:'ภาพบรรยากาศการเรียนและกิจกรรม', c:'#0d9488'},
@@ -406,7 +407,7 @@ const MENU = [
 ];
 const nav = document.getElementById('nav');
 const app = document.getElementById('app');
-nav.innerHTML = PAGES.filter(p => !p.hidden).map(p => `<a href="#${p.id}" data-id="${p.id}" style="--c:${p.c}">${p.label}</a>`).join('');
+nav.innerHTML = PAGES.filter(p => !p.hidden).map(p => `<a href="#${p.id}" data-id="${p.id}" style="--c:${p.c}">${p.label}</a>`).join('') + '<a href="chang/" style="--c:#b3241c">ห้องช่าง 3 มิติ</a>';
 
 const maxH = Math.max(...COURSES.map(c => c.hrs));
 const courseRows = () => `<div class="rows">${COURSES.map(c => `
@@ -453,7 +454,7 @@ const views = {
    <div class="wrap">
     <div class="head"><h2>เมนูห้องเรียน</h2><p>เลือกหัวข้อที่ต้องการ</p></div>
     <div class="menu">${MENU.map(m => `
-     <a class="card" href="${m.href}" style="--c:${m.c}"${m.href[0]==='#'?'':' target="_blank" rel="noopener"'}><span class="pic"><img src="img/${m.img}.webp" alt="" loading="lazy"></span><b>${m.label}</b><span class="d">${m.note}</span><span class="go">${svg('out')}</span></a>`).join('')}
+     <a class="card" href="${m.href}" style="--c:${m.c}"${m.href[0]!=='h'?'':' target="_blank" rel="noopener"'}><span class="pic"><img src="img/${m.img}.webp" alt="" loading="lazy"></span><b>${m.label}</b><span class="d">${m.note}</span><span class="go">${svg('out')}</span></a>`).join('')}
     </div>
    </div>
   </section>

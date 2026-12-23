@@ -1,0 +1,50 @@
+import { group, add, mat, clear, box, cyl, rbox } from '../kit.js';
+import { tile, pal, glide, HUES } from './os-kit.js';
+import { ease } from './chassis-kit.js';
+import { screen, ink } from './show-kit.js';
+
+/** เซมาฟอร์: s = ใบอนุญาตที่เหลือ; wait ลดหนึ่ง (ถ้าหมดต้องรอ) signal เพิ่มหนึ่ง */
+export const fresh = () => ({ P: Array.from({ length: 6 }, (_, i) => ({ s: 'out', t: -i * .7, n: 0 })), Q: [], used: 0, max: 0, bad: 0, busy: 0, all: 0, served: 0 });
+export function tick(c, dt, st) {
+  const cap = st.kind === 'none' ? 99 : st.kind === 'mutex' ? 1 : +st.cap; c.all += dt;
+  c.P.forEach((p, i) => { if (i >= +st.th) { if (p.s === 'in') c.used--; c.Q = c.Q.filter(k => k !== i); p.s = 'off'; return; } if (p.s === 'off') { p.s = 'out'; p.t = 0; } p.t += dt; if (p.s === 'out' && p.t > 1.4) { p.s = 'wait'; p.t = 0; c.Q.push(i); } else if (p.s === 'in' && p.t > +st.hold) { p.s = 'out'; p.t = 0; p.n++; c.used--; c.served++; } });
+  while (c.Q.length && c.used < cap) { const p = c.P[c.Q.shift()]; p.s = 'in'; p.t = 0; c.used++; } c.max = Math.max(c.max, c.used); c.busy += c.used * dt; if (st.kind === 'none' && c.used > 1) c.bad += dt; return c;
+}
+/** งานที่ผ่านห้องได้ต่อนาทีเมื่อคิวไม่ว่าง */
+export const rate = (cap, hold) => 60 * cap / hold;
+
+function build(root, st) {
+  const steel = mat(0xc3cad1, 'steel'), gold = mat(0xe6b545, 'steel');
+  const rm = group(root, { at: [4.6, 0, 0], part: 'room' }); add(rm, rbox(11, .24, 8, .08), mat(0xffd9bd, 'paper'), { at: [0, .12, 0] }); add(rm, box(11, 4.6, .12), clear(0xbfe0f5, .2), { at: [0, 2.5, -3.9], hull: false, shadow: false }); add(rm, box(.12, 4.6, 7.8), clear(0xbfe0f5, .2), { at: [5.4, 2.5, 0], hull: false, shadow: false }); for (const [x, z] of [[-5.4, -3.9], [5.4, -3.9], [5.4, 3.9], [-5.4, 3.9]]) add(rm, box(.2, 4.8, .2), steel, { at: [x, 2.5, z] }); tile(rm, { at: [0, 4.4, -3.8], w: 6.4, h: .8, d: .1, text: 'ช่วงแตะข้อมูลร่วม', size: .46 });
+  const db = group(rm, { at: [3.6, .24, -1.6], part: 'data' }); for (let i = 0; i < 3; i++) add(db, cyl(1.2, .8), mat(i % 2 ? 0x2f7fe0 : 0x5b9bea, 'gloss'), { at: [0, .45 + i * .88, 0] }); const dt0 = tile(db, { at: [0, 3.3, .2], w: 2.6, h: .7, d: .1, text: 'ข้อมูล', size: .4 });
+  // ประตูเลื่อนและแผงใบอนุญาต
+  const dr = group(root, { at: [-1, 0, 0], part: 'door' }); for (const z of [-3.9, -1.3, 1.3]) add(dr, box(.24, 4.6, .24), steel, { at: [0, 2.4, z] }); add(dr, box(.24, .4, 5.4), steel, { at: [0, 4.6, -1.3] }); const leaf = add(dr, box(.14, 4.1, 2.4, .03), mat(0xd8402c, 'gloss'), { at: [0, 2.3, 0] }); const bd = group(root, { at: [-3.4, 0, -4.2], part: 'count' }); add(bd, box(4.4, 3.2, .24, .05), mat(0x8a6a4a, 'wood'), { at: [0, 3.4, 0] }); add(bd, cyl(.1, 2), steel, { at: [0, .9, 0] }); const nm = tile(bd, { at: [0, 4.5, .16], w: 4, h: .8, d: .06, size: .48 }), key = Array.from({ length: 4 }, (_, i) => { const g = group(bd, { at: [-1.5 + i, 3, .2], part: 'key' }); add(g, cyl(.3, .1), gold, { rot: [1.571, 0, 0], at: [0, .3, 0] }); add(g, box(.12, .8, .08), gold, { at: [0, -.3, 0] }); add(g, box(.24, .1, .08), gold, { at: [.12, -.6, 0] }); return g; });
+  const ql = group(root, { at: [-6.4, 0, 1], part: 'line' }); add(ql, rbox(9.6, .1, 2, .05), mat(0xcfe4f7, 'paper'), { at: [0, .05, -.4] }); tile(ql, { at: [-2, .12, .9], w: 4, h: .5, d: .05, lie: 1, text: 'คิวหน้าประตู', size: .34 });
+  const ps = Array.from({ length: 6 }, (_, i) => pal(root, { at: [-9 + i, 0, 4], color: HUES[i], text: 'T' + (i + 1), k: .8, part: 'thread' }));
+  const scr = screen(root, { at: [2.2, 7.6, -5.4], w: 15, h: 3.4, px: 84, leg: 5.4, part: 'screen', draw: (g, w, h, c = st.c, s = st) => { g.fillStyle = '#13202c'; g.fillRect(0, 0, w, h); const cap = s.kind === 'mutex' ? 1 : s.kind === 'none' ? '—' : s.cap, left = s.kind === 'none' ? '—' : Math.max(0, cap - c.used); ink(g, 'ใบอนุญาตเหลือ', 28, 60, 40, '#ffd58a'); ink(g, left + '', 28, 190, 120, left === 0 ? '#ff8a6a' : '#7fe0a8', 'left', 700); ink(g, 'ในห้อง', 400, 60, 40, '#9fb0c0'); ink(g, c.used + '', 400, 190, 120, '#fff', 'left', 700); ink(g, 'รอ', 660, 60, 40, '#9fb0c0'); ink(g, c.Q.length + '', 660, 190, 120, '#fff', 'left', 700); ink(g, 'ผ่านแล้ว', 900, 60, 40, '#9fb0c0'); ink(g, c.served + '', 900, 190, 120, '#fff', 'left', 700); ink(g, s.kind === 'none' && c.used > 1 ? 'เข้าพร้อมกันหลายคน ข้อมูลเสียได้' : s.kind === 'none' ? 'ไม่มีใครคุมประตู' : 'คุมจำนวนได้', 28, 262, 36, s.kind === 'none' ? '#ff8a6a' : '#7fe0a8'); } }); let d = 0, a = 1, t = 0;
+  return { update(dt) { const c = st.c, r = st.playing ? dt : 0; t += r; a += dt; if (a > .15) { a = 0; scr(c, st); } const cap = st.kind === 'mutex' ? 1 : +st.cap, In = c.P.map((p, i) => i).filter(i => c.P[i].s === 'in'); ps.forEach((o, i) => { const p = c.P[i], q = c.Q.indexOf(i), k = In.indexOf(i), to = p.s === 'in' ? [1.4 + (k % 3) * 2.1, .24, (k > 2 ? -1.6 : 1)] : p.s === 'wait' ? [-2.6 - q * 1.45, .1, .4] : [-9.6 + i * 1.5, 0, 4.4]; o.g.visible = p.s !== 'off'; const m = Math.hypot(o.g.position.x - to[0], o.g.position.z - to[2]) > .15; glide(o.g, to, dt, 4.5); o.walk(t + i, m || p.s === 'in' ? 1 : 0); o.look(p.s === 'wait' && !m ? 0 : 1); o.g.rotation.y = p.s === 'wait' ? 1.1 : 0; }); d = ease(d, st.kind === 'none' || c.P.some(p => p.t < .8 && (p.s === 'in' || p.s === 'out')) || c.used < cap ? 1 : 0, dt, 8); leaf.position.z = -d * 2.5; bd.visible = st.kind !== 'none'; nm.set(st.kind === 'mutex' ? 'mutex = ' + (1 - c.used) : `semaphore = ${Math.max(0, cap - c.used)}`); key.forEach((g, i) => { g.visible = i < cap - c.used; }); dt0.set(st.kind === 'none' && c.used > 1 ? 'ข้อมูลเสีย' : 'ข้อมูล', st.kind === 'none' && c.used > 1 ? 0xffb8a8 : 0xffffff); } };
+}
+
+export default {
+  id: 'lock', title: 'ล็อกและเซมาฟอร์', en: 'Locks and semaphores',
+  view: { from: [-1, 14, 30], at: [0, 3.7, -.6], size: [25, 16.6] },
+  state: { kind: 'mutex', cap: 3, th: 5, hold: 2, c: fresh(), jump: '' }, build,
+  tick(st, dt) { if (st.jump) { st.c = fresh(); st.jump = ''; } if (st.playing) tick(st.c, dt, st); },
+  live: st => `<b>${st.kind === 'none' ? 'ไม่มีล็อก' : st.kind === 'mutex' ? 'ล็อก เข้าได้ 1' : `เซมาฟอร์ เข้าได้ ${st.cap}`}</b><span>ในห้อง ${st.c.used} รอ ${st.c.Q.length}</span>`,
+  parts: [
+    { id: 'room', key: 1, name: 'ช่วงแตะข้อมูลร่วม', short: 'ช่วงข้อมูลร่วม', en: 'Critical section', at: [2.6, 4.4, -3.7], text: 'ให้สั้นที่สุด งานอื่นทำนอกห้อง' }, { id: 'door', key: 1, name: 'ประตู', en: 'Lock', at: [0, 4.6, -3], text: 'ปิดเมื่อใบอนุญาตหมด' }, { id: 'count', key: 1, name: 'แผงใบอนุญาต', en: 'Semaphore counter', at: [-1.9, 4, .2], text: 'ตัวเลขเดียวที่บอกว่าเข้าได้อีกกี่คน' }, { id: 'key', name: 'ใบอนุญาต', en: 'Permit', text: 'หยิบก่อนเข้า คืนเมื่อออก ลืมคืนคนอื่นรอตลอดไป' }, { id: 'thread', key: 1, name: 'เธรด', en: 'Thread', at: [0, 2.7, 0], text: 'หลับรอหน้าประตู ไม่กินซีพียู' }, { id: 'line', key: 1, name: 'คิวหน้าประตู', en: 'Wait queue', at: [-4.2, .1, .2], text: 'ใครรอก่อนได้เข้าก่อน' }, { id: 'data', key: 1, name: 'ข้อมูลร่วม', en: 'Shared data', at: [1, 2, .6], text: 'ฐานข้อมูล ไฟล์ หรือตัวแปร' }, { id: 'screen', key: 1, name: 'จอตัวนับ', en: 'Counters', at: [7, 1, .2], text: 'ตัวเลขตามเวลาจริงของโมเดล' }
+  ],
+  overview: `<p class="lead">ล็อกคือห้องน้ำที่มีกุญแจดอกเดียว เซมาฟอร์คือลานจอดรถที่มีบัตรจำนวนจำกัด</p>
+  <h3>เทียบกัน</h3><table><tr><th></th><th>เข้าได้</th><th>ใช้กับ</th></tr><tr><td>ล็อก (mutex)</td><td>1</td><td>ตัวแปร ยอดเงิน</td></tr><tr><td>เซมาฟอร์</td><td>n</td><td>เครื่องพิมพ์ 3 เครื่อง การเชื่อมต่อฐานข้อมูล</td></tr></table>
+  <h3>สองคำสั่ง</h3><p><code>wait</code> ลดตัวนับ 1 ถ้าเป็น 0 อยู่แล้วต้องรอ</p><p><code>signal</code> เพิ่มตัวนับ 1 และปลุกคนหน้าคิว</p>
+  <h3>คำนวณ</h3><p>อยู่ในห้องคนละ 2 วินาที เข้าทีละ 1: 60 ÷ 2 = 30 คนต่อนาที เข้าทีละ 3 ได้ 90</p>
+  <p class="note">ปลดล็อกทุกครั้งแม้โค้ดเกิดข้อผิดพลาด ใน Python ใช้ <code>with lock:</code> จะปลดให้เอง</p>`,
+  steps: [
+    { title: 'ไม่มีล็อก', text: 'เข้าพร้อมกัน ข้อมูลเสียได้', set: { kind: 'none', jump: '1' }, focus: 'data' }, { title: 'ล็อก', text: 'เข้าได้ทีละคน คนอื่นหลับรอ', set: { kind: 'mutex', jump: '1' }, focus: 'door' }, { title: 'เซมาฟอร์ 3', text: 'มีสามใบ เข้าได้สามคน', set: { kind: 'sem', cap: 3, jump: '1' }, focus: 'count' }, { title: 'อยู่ในห้องนานไป', text: 'คิวยาวขึ้นทันที', set: { kind: 'mutex', hold: 5, th: 6, jump: '1' }, focus: 'line' }
+  ],
+  controls: [{ type: 'seg', key: 'kind', label: 'วิธีคุม', options: [['none', 'ไม่คุม'], ['mutex', 'ล็อก'], ['sem', 'เซมาฟอร์']] }, { type: 'range', key: 'cap', label: 'ใบอนุญาตของเซมาฟอร์', min: 1, max: 4, step: 1, fmt: v => v + ' ใบ' }, { type: 'range', key: 'th', label: 'จำนวนเธรด', min: 1, max: 6, step: 1, fmt: v => v + ' เธรด' }, { type: 'range', key: 'hold', label: 'อยู่ในห้องคนละ', min: .5, max: 6, step: .5, fmt: v => v + ' วินาที' }],
+  readout: st => { const cap = st.kind === 'none' ? +st.th : st.kind === 'mutex' ? 1 : +st.cap, r = rate(Math.min(cap, +st.th), +st.hold), need = +st.th * 60 / (+st.hold + 1.4); return { big: [Math.min(r, need).toFixed(0) + ' ครั้ง', 'ผ่านห้องได้ต่อนาที (ประมาณ)'], rows: [['ห้องรับได้สูงสุด', `60 × ${Math.min(cap, +st.th)} ÷ ${st.hold} = ${r.toFixed(0)}`], ['คนอยากเข้า', need.toFixed(0) + ' ครั้ง'], ['เคยอยู่พร้อมกันมากสุด', st.c.max + ' คน'], ['ผ่านแล้ว', st.c.served + ' ครั้ง']], note: st.kind === 'none' ? '<b>ไม่ปลอดภัย</b> เร็วแต่ข้อมูลเสียได้' : need > r ? 'ห้องเป็นคอขวด ทำให้ช่วงในห้องสั้นลง' : 'ห้องรับไหว คิวสั้น', warn: st.kind === 'none' }; },
+  quiz: [
+    { q: 'ล็อกให้เข้าได้พร้อมกันกี่เธรด', c: ['1', '2', 'เท่าจำนวนคอร์', 'ไม่จำกัด'], a: 0, why: 'กุญแจดอกเดียว' }, { q: 'เซมาฟอร์เริ่มที่ 3 มี wait 2 ครั้ง signal 1 ครั้ง เหลือเท่าใด', c: ['0', '1', '2', '4'], a: 2, why: '3 − 2 + 1 = 2' }, { q: 'ลืม signal ตอนออกจะเกิดอะไร', c: ['ใบอนุญาตหายไป คนอื่นรอตลอด', 'เร็วขึ้น', 'ไม่มีผล', 'แรมเพิ่ม'], a: 0, why: 'ตัวนับไม่กลับมา' }, { q: 'เครื่องพิมพ์ 4 เครื่องควรใช้อะไรคุม', c: ['ล็อกตัวเดียว', 'เซมาฟอร์ค่า 4', 'ไม่ต้องคุม', 'รหัสผ่าน'], a: 1, why: 'ใช้พร้อมกันได้สี่งาน' }, { q: 'ทำไมช่วงในล็อกควรสั้น', c: ['คนอื่นต้องรอ', 'ประหยัดหมึก', 'พิมพ์น้อย', 'ล็อกเสีย'], a: 0, why: 'ยิ่งนาน คิวยิ่งยาว' }
+  ]
+};
