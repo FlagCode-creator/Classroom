@@ -449,13 +449,14 @@ async function route() {
   const n = ++turn, want = location.hash.slice(1), list = ready(trade), id = list.some(r => r.id === want) ? want : list[0].id;
   main.setAttribute('aria-busy', 'true');
   const L = await lesson(trade, id).catch(() => null);
+  if (!L && await window.changFresh?.()) return;   // ไฟล์คนละรุ่น ดึงใหม่แล้วกำลังเปิดหน้าซ้ำ
   if (n !== turn) return;   // กดบทอื่นไปแล้วระหว่างรอ
   main.removeAttribute('aria-busy');
   scrollTo(0, 0);
   if (!L) {
     ui = null; current = null;
     main.innerHTML = '<div class="err"><p><b>โหลดบทเรียนไม่สำเร็จ</b><br>ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่</p><button class="btn fill">ลองใหม่</button></div>';
-    $('.err .btn').onclick = () => location.reload();
+    $('.err .btn').onclick = async () => { if (!await window.changFresh?.(true)) location.reload(); };
     return;
   }
   document.title = `${L.title} · ${TRADES[trade].name} · ห้องช่าง 3 มิติ`;
