@@ -82,9 +82,9 @@ function build(root, st) {
 
 /** แท่งเทียบอุณหภูมิหลังอัด กับเส้นที่ดีเซลต้องร้อนถึง */
 function chart(st) {
-  const I = ignite(st), g = squeeze(10, st.temp), need = st.glow === 'on' ? NEED - 100 : NEED, w = v => Math.max(0, v) / 750 * 250;
-  const bar = (y, name, v, c) => `<text x="0" y="${y + 17}" font-size="13">${name}</text><rect x="86" y="${y}" width="${w(v).toFixed(1)}" height="24" rx="4" fill="${c}"/><text x="${(92 + w(v)).toFixed(1)}" y="${y + 17}" font-size="13" font-weight="600">${Math.round(v)}°C</text>`;
-  return `<figcaption>อากาศร้อนแค่ไหนเมื่ออัดสุด</figcaption><svg viewBox="0 0 390 104" role="img" aria-label="อุณหภูมิหลังอัด ดีเซล ${Math.round(I.T)} องศา เบนซิน ${Math.round(g.T)} องศา">${bar(20, 'เครื่องนี้', I.T, I.ok ? '#e2622e' : '#9aa3af')}${bar(56, 'เบนซิน 10 : 1', g.T, '#5aa2e0')}<path d="M${(86 + w(need)).toFixed(1)} 12V88" stroke="#1b2233" stroke-width="2" stroke-dasharray="5 4"/><text x="${(86 + w(need)).toFixed(1)}" y="102" text-anchor="middle" font-size="12">ต้องร้อนถึง ${need}°C</text></svg>`;
+  const I = ignite(st), g = squeeze(10, st.temp), need = st.glow === 'on' ? NEED - 100 : NEED, w = v => Math.max(0, v) / 750 * 230;
+  const bar = (y, name, v, c) => `<text x="0" y="${y + 17}" font-size="13">${name}</text><rect x="86" y="${y}" width="${w(v).toFixed(1)}" height="24" rx="6" fill="${c}"/><text x="388" y="${y + 17}" text-anchor="end" font-size="13" font-weight="600">${Math.round(v)}°C</text>`;
+  return `<figcaption>อากาศร้อนแค่ไหนเมื่ออัดสุด</figcaption><svg viewBox="0 0 390 112" role="img" aria-label="อุณหภูมิหลังอัด ดีเซล ${Math.round(I.T)} องศา เบนซิน ${Math.round(g.T)} องศา">${bar(20, 'เครื่องนี้', I.T, I.ok ? '#e2622e' : '#9aa3af')}${bar(56, 'เบนซิน 10 : 1', g.T, '#5aa2e0')}<path d="M${(86 + w(need)).toFixed(1)} 12V88" stroke="#1b2233" stroke-width="2" stroke-dasharray="5 4"/><text x="${(86 + w(need)).toFixed(1)}" y="102" text-anchor="middle" font-size="12">ต้องร้อนถึง ${need}°C</text></svg>`;
 }
 
 export default {

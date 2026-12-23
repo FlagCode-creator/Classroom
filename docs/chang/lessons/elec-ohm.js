@@ -13,7 +13,7 @@ function build(root, st) {
   const F = flow(root, [p1, [[-.3, 1, -2.6], [3.4, 1, -2.6]], p2, p3], 46); let t = 0;
   return { update(dt) { const s = solve(st); t += st.playing ? dt * (.25 + Math.min(4, s.i * 22)) : 0; R.set(+st.r); R.heat(s.hot - .8); smoke.scale.setScalar(s.hot > 1 ? 2 + Math.min(3, s.hot) : .01); F(drift(t), s.i ? 1 : 0); P.set(volt(+st.v)); A.set(amp(s.i)); V.set(volt(+st.v)); sc(st); } };
 }
-const schematic = st => { const s = solve(st); return sch(180, `ผัง ${volt(+st.v)} ${ohm(+st.r)}`, s.i > 0, S.w(50, 60, 50, 40, 310, 40, 310, 150, 50, 150, 50, 60), S.w(130, 40, 130, 90, 230, 90, 230, 40), S.bat(50, 95, volt(+st.v)), S.r(180, 40, ohm(+st.r)), S.m(180, 90, 'V'), S.m(310, 95, 'A'), S.t(180, 142, 'I = ' + amp(s.i))); };
+const schematic = st => { const s = solve(st); return sch([3, 166], `ผัง ${volt(+st.v)} ${ohm(+st.r)}`, s.i > 0, S.w(50, 60, 50, 40, 310, 40, 310, 150, 50, 150, 50, 60), S.w(130, 40, 130, 90, 230, 90, 230, 40), S.bat(50, 95, volt(+st.v)), S.r(180, 40, ohm(+st.r)), S.m(180, 90, 'V'), S.m(310, 95, 'A'), S.v(180, 154, 'I = ' + amp(s.i))); };
 const N = { v: 12, r: 220 };
 export default {
   id: 'ohm', title: 'โวลต์ แอมป์ โอห์ม', en: 'Volts, amps, ohms', view: { from: [2, 12, 17], at: [0, 3, 0], size: [18, 14.4] }, state: { ...N }, build, live_: { schematic },

@@ -1,4 +1,5 @@
 import { THREE, D, add, many, group, mat, clear, sheen, box, cyl, rbox, rect, holes, slab, lathe, coil, tube, curve, bolts, screws, dots, glow, paint, clamp, mix } from '../kit.js';
+import { S, sch } from './diagram-kit.js';
 
 /* ---------- การคำนวณ ---------- */
 export const BULB = 10;               // โอห์ม (หลอด 3 V 0.3 A ถือว่าคงที่)
@@ -176,15 +177,8 @@ function build(root, st) {
 
 /* ---------- ผังวงจร ---------- */
 function schematic(st) {
-  const s = solve(st), live = s.i > 0, c = live ? 'var(--acc)' : '#1b2233', m = MATERIALS[st.material];
-  return `<svg viewBox="0 0 360 190" role="img" aria-label="ผังวงจร ${s.v} โวลต์ ${m.name} กระแส ${mA(s.i)}" fill="none" stroke="${c}" stroke-width="2.5">
-  <path d="M40 78V34h70M250 34h70v42M320 120v36H40v-40"/><path d="M110 34h30M220 34h30"/>
-  <path d="M24 88h32M31 106h18" stroke-width="4"/><path d="M40 78v10M40 106v12"/>
-  <circle cx="82" cy="34" r="3.5" fill="#fff"/><circle cx="114" cy="34" r="3.5" fill="#fff"/><path d="M85 33L${st.on ? '111 33' : '110 14'}" stroke="#1b2233"/><path d="M87 34h23" stroke="var(--panel)" stroke-width="5"/><path d="M85 33L${st.on ? '111 33' : '110 14'}" stroke="${c}"/>
-  <rect x="140" y="20" width="80" height="28" rx="4" fill="#fff"/>
-  <circle cx="320" cy="98" r="22" fill="${live ? '#ffd84d' : '#fff'}"/><path d="M304.500 82.500l31 31M335.500 82.500l-31 31"/>
-  ${live ? '<path d="M180 150l-10 6 10 6M66 28l9 6-9 6" />' : ''}
-  <g fill="#1b2233" stroke="none" font-size="13"><text x="180" y="39" text-anchor="middle">${m.name}</text><text x="64" y="102">${s.v.toFixed(1)} V</text><text x="98" y="62" text-anchor="middle">สวิตช์</text><text x="290" y="102" text-anchor="end">หลอด 10 Ω</text><text x="200" y="176" text-anchor="middle" font-weight="600">I = ${mA(s.i)}</text></g></svg>`;
+  const s = solve(st), m = MATERIALS[st.material];
+  return sch([12, 163], 'ผังวงจรทดสอบวัสดุ', s.i > 0, S.w(46, 92, 46, 36, 314, 36, 314, 156, 46, 156, 46, 92), S.bat(46, 96, `${s.v.toFixed(1)} V`), S.sw(98, 36, st.on, ''), S.t(98, 62, 'สวิตช์'), S.box(202, 36, 96, 32, m.name), S.lamp(314, 96, s.i > 0, ''), S.t(286, 101, 'หลอด 10 Ω', 'end'), S.v(180, 160, 'I = ' + mA(s.i)));
 }
 
 export default {

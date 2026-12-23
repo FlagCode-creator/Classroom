@@ -8,10 +8,10 @@ const H = Math.PI / 2;
 /* สีสายตามมาตรฐานไทย มอก. 11-2553: L น้ำตาล ดำ เทา, N ฟ้า, PE เขียวแถบเหลือง */
 export const WIRE = { red: 0xc42b20, black: 0x22262e, L: 0x7a4526, L2: 0x24272e, L3: 0x8b929a, N: 0x3f9ddb, PE: 0x3fa04a, orange: 0xe07b28, yellow: 0xe5b62c, white: 0xf1eee6 };
 const fix = (v, d) => +v.toFixed(d) + '';
-export const amp = i => Math.abs(i) >= 1 ? fix(i, 2) + ' A' : Math.abs(i) >= 1e-3 ? fix(i * 1e3, Math.abs(i) < .01 ? 2 : 1) + ' mA' : fix(i * 1e6, 1) + ' µA';
+export const amp = i => Math.abs(i) < 5e-8 ? '0 A' : Math.abs(i) >= 1 ? fix(i, 2) + ' A' : Math.abs(i) >= 1e-3 ? fix(i * 1e3, Math.abs(i) < .01 ? 2 : 1) + ' mA' : fix(i * 1e6, 1) + ' µA';
 export const ohm = r => !isFinite(r) ? 'วงจรขาด' : r >= 1e6 ? fix(r / 1e6, 2) + ' MΩ' : r >= 1e3 ? fix(r / 1e3, 2) + ' kΩ' : fix(r, 1) + ' Ω';
 export const volt = v => fix(v, 2) + ' V';
-export const watt = p => p >= 1e3 ? fix(p / 1e3, 2) + ' kW' : p >= 1 ? fix(p, 1) + ' W' : fix(p * 1e3, 0) + ' mW';
+export const watt = p => p < 5e-4 ? '0 W' : p >= 1e3 ? fix(p / 1e3, 2) + ' kW' : p >= 1 ? fix(p, 1) + ' W' : fix(p * 1e3, 0) + ' mW';
 export const par = (...r) => { const g = r.reduce((s, x) => s + 1 / x, 0); return g ? 1 / g : Infinity; };
 
 /* ---------- สาย ---------- */
@@ -176,20 +176,8 @@ export function person(root, { at = [0, 0, 0], ry = 0, k = 1, part = 'person', s
 /** กล่องเครื่องใช้มีหน้าต่างบอกค่า */
 export const box3 = (root, { at, w, h, d, color = 0xf4f2ec, part, r = .2, finish = 'powder' }) => { const g = group(root, { at, part }); add(g, rbox(w, h, d, r), mat(color, finish), { at: [0, h / 2, 0] }); return g; };
 
-/* ---------- ผังวงจร: พิกัดกว้าง 360 ---------- */
-const P = 'var(--panel)', T = (x, y, s, a = 'middle', c = '#1b2233') => `<text x="${x}" y="${y}" text-anchor="${a}" fill="${c}" stroke="none" font-size="13">${s}</text>`;
-const el = (x, y, v, s) => `<g transform="translate(${x} ${y})${v ? ` rotate(${v === true || v === 1 ? 90 : v})` : ''}">${s}</g>`, lab = (x, y, t, v, d = 16) => t ? v ? T(x + d, y + 5, t, 'start') : T(x, y - d + 1, t) : '';
-export const S = {
-  w: (...p) => `<path d="M${p.map((v, i) => i % 2 ? v + (i < p.length - 1 ? ' L' : '') : v + ' ').join('')}"/>`, t: T, dot: (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" fill="currentColor"/>`,
-  r: (x, y, t, v) => el(x, y, v, '<rect x="-20" y="-8" width="40" height="16" rx="2" fill="#fff"/>') + lab(x, y, t, v), pot: (x, y, t, v) => el(x, y, v, '<rect x="-20" y="-8" width="40" height="16" rx="2" fill="#fff"/><path d="M-16 16L16-16M16-16l-9 2M16-16l-2 9"/>') + lab(x, y, t, v, 24),
-  bat: (x, y, t) => `<path d="M${x} ${y - 6}V${y + 6}" stroke="${P}" stroke-width="6"/><path d="M${x - 15} ${y - 6}h30"/><path d="M${x - 8} ${y + 6}h16" stroke-width="5"/>` + T(x + 22, y + 5, t, 'start') + T(x - 22, y - 6, '+', 'end'), ac: (x, y, t) => `<circle cx="${x}" cy="${y}" r="16" fill="#fff"/><path d="M${x - 9} ${y}q4.500-10 9 0t9 0"/>` + T(x + 22, y + 5, t, 'start'),
-  sw: (x, y, on, t, v) => el(x, y, v, `<path d="M-15 0H15" stroke="${P}" stroke-width="7"/><path d="M-15 0L${on ? '15 0' : '12 -14'}"/><circle cx="-15" cy="0" r="3" fill="#fff"/><circle cx="15" cy="0" r="3" fill="#fff"/>`) + lab(x, y, t, v, 20), lamp: (x, y, on, t, v = 1) => `<circle cx="${x}" cy="${y}" r="15" fill="${on ? '#ffd84d' : '#fff'}"/><path d="M${x - 10.6} ${y - 10.6}l21.200 21.200M${x + 10.6} ${y - 10.6}l-21.200 21.200"/>` + lab(x, y, t, v, 22),
-  d: (x, y, t, v, led, z) => el(x, y, v, `<path d="M-9-9V9L8 0Z" fill="${led || '#fff'}"/><path d="${z ? 'M12-13L8-9V9L4 13' : 'M8-9V9'}"/>${led ? '<path d="M0-13l6-8M7-11l6-8" stroke-width="1.800"/>' : ''}`) + lab(x, y, t, v, led ? 24 : 17), c: (x, y, t, v = 1, pol) => el(x, y, v === 1 ? 0 : 90, `<path d="M0-4V4" stroke="${P}" stroke-width="6"/><path d="M-13-4H13M-13 4H13" stroke-width="3.500"/>`) + lab(x, y, t, v === 1, v === 1 ? 20 : 20) + (pol ? T(x - 18, y - 6, '+', 'end') : ''),
-  m: (x, y, s, t, v = 1) => `<circle cx="${x}" cy="${y}" r="15" fill="#fff"/>` + T(x, y + 5, s) + lab(x, y, t, v, 22), gnd: (x, y) => `<path d="M${x} ${y}v8M${x - 11} ${y + 8}h22M${x - 7} ${y + 13}h14M${x - 3} ${y + 18}h6"/>`, q: (x, y, t) => `<circle cx="${x}" cy="${y}" r="19" fill="#fff"/><path d="M${x - 30} ${y}h22M${x - 8} ${y - 12}v24M${x - 8} ${y - 5}L${x + 8} ${y - 16}V${y - 30}M${x - 8} ${y + 5}L${x + 8} ${y + 16}V${y + 30}M${x + 8} ${y + 16}l-8-1M${x + 8} ${y + 16}l-3-7"/>` + T(x + 26, y + 5, t, 'start'), coil: (x, y, t, v) => el(x, y, v, `<path d="M-20 0H20" stroke="${P}" stroke-width="5"/><path d="M-20 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0"/>`) + lab(x, y, t, v),
-  box: (x, y, w, h, t) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="5" fill="#fff"/>` + T(x, y + 5, t), c2: (c, s) => `<g stroke="${c}" color="${c}">${s}</g>`
-};
-/** ประกอบผัง: สูง h, คำอ่าน aria, มีกระแสไหม live, ชิ้นส่วน… */
-export const sch = (h, aria, live, ...s) => `<svg viewBox="0 0 360 ${h}" role="img" aria-label="${aria}" fill="none" stroke="${live ? 'var(--acc)' : '#1b2233'}" color="${live ? 'var(--acc)' : '#1b2233'}" stroke-width="2.5">${s.join('')}</svg>`;
+/* ---------- ผังวงจรอยู่ใน diagram-kit.js ---------- */
+export { S, sch } from './diagram-kit.js';
 export const Q = (q, c, a, why) => ({ q, c, a, why }), K = (id, name, en, text, o = {}) => ({ id, key: 1, name, en, at: [0, 0, 0], text, ...o }), step = (title, text, set, focus) => ({ title, text, set, focus });
 /** จุดชี้ป้ายชื่อในพิกัดของ root; เรียกก่อนสร้างชิ้นอื่น แล้วใช้กับ K() */
 /** ขดลวดที่จุดกำเนิดอยู่กึ่งกลางความยาว (coil ใน kit.js เริ่มจากปลาย) */

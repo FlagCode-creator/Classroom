@@ -14,7 +14,12 @@ function build(root, st) {
   const th = tile(root, { at: [-3.4, 6.1, 1.3], w: 1.7, h: .7, d: .1, size: .44, part: 'thermo' }), F = [flow(root, [dis], 26, 0xff4a2a), flow(root, [cc], 60, 0xff8a3a), flow(root, [cap], 30, 0xffc04a, .09), flow(root, [ep], 34, 0x3fa8ff), flow(root, [suc], 40, 0x8fd0ff)], ht = dots(group(root, { part: 'cond' }), 34, .12, 0xff7a4a), co = dots(group(root, { part: 'evap' }), 30, .1, 0x6fc0ff), sg = tile(root, { at: [1.4, 9.2, .4], w: 3.4, h: 1, d: .1, size: .42, part: 'comp' }); let t = 0, d = 0;
   return { update(dt) { t += st.playing ? dt : 0; const k = FAULT[st.f][1], v = st.on ? st.f === 'gas' ? .25 : 1 : 0; F.forEach((f, i) => f(t * (.16 + i * .01), v)); d += ((st.door ? 0 : 1) - d) * (dt ? 1 - Math.exp(-dt * 5) : 1); dg.rotation.y = d * Math.PI / 2; ht.set(i => { const u = (i * .137 + t * .25) % 1; return [4 + (i * .618 % 1) * 4.2, 3.4 + u * 6.6, .1 + u * .5, st.on && k > .2 ? (1 - u) * (st.f === 'dirty' ? .5 : 1) : 0]; }); co.set(i => { const u = (i * .171 + t * .18) % 1; return [-7.6 + (i * .618 % 1) * 4.6, 7.2 - u * 6.4, -.4 + (i % 5) * .3, st.on && k > .2 ? 1 - u * .6 : 0]; }); th.set(st.t.toFixed(0) + '°C', st.t > 8 ? 0xf5bcae : 0xbfe6cb); sg.set(st.on ? 'คอมทำงาน' : 'คอมพัก', st.on ? 0xffd9b0 : 0xffffff); } };
 }
-const schematic = st => { const b = (x, y, t, u) => S.box(x, y, 92, 38, t) + S.t(x, y + 34, u); return sch(200, 'วงจรทำความเย็น', st.on, S.w(180, 30, 300, 30, 300, 100), S.w(300, 100, 300, 162, 180, 162), S.w(180, 162, 60, 162, 60, 100), S.w(60, 100, 60, 30, 180, 30), b(180, 30, 'คอมเพรสเซอร์', ''), b(300, 96, 'แผงร้อน', ''), b(180, 162, 'ท่อรูเข็ม', ''), b(60, 96, 'แผงเย็น', ''), S.t(180, 76, 'อัดให้ร้อนและดันสูง'), S.t(180, 128, 'ลดความดัน จึงเย็นจัด')); };
+const schematic = st => {
+  const H = '#c2321f', C = '#2374ab', go = (c, ...p) => st.on ? S.c2(c, S.arr(...p)) : S.dash(S.w(...p));
+  return sch(236, 'วงจรทำความเย็น', +st.on,
+    go(H, 232, 38, 304, 38, 304, 82), go(H, 304, 152, 304, 198, 234, 198), go(C, 128, 198, 56, 198, 56, 154), go(C, 56, 84, 56, 38, 126, 38), S.t(180, 98, 'อัดให้ร้อนและดันสูง', 'middle', H), S.t(180, 146, 'ลดความดัน จึงเย็นจัด', 'middle', C),
+    S.node(180, 38, 104, 66, 'คอมเพรสเซอร์', { i: 'pump', on: st.on, off: !st.on }), S.node(304, 118, 92, 66, 'แผงร้อน', { i: 'heat', c: H }), S.node(180, 198, 104, 66, 'ท่อรูเข็ม', { i: 'tube' }), S.node(56, 118, 92, 66, 'แผงเย็น', { i: 'cold', c: C }));
+};
 const N = { t: 6.5, set: 4, on: true, amb: 32, door: false, f: 'ok' };
 export default {
   id: 'fridge', title: 'ตู้เย็น', en: 'Refrigerator', view: { from: [4, 8, 21], at: [-.4, 4.9, 0], size: [20.6, 13.2] }, state: { ...N }, build, live_: { schematic }, tick,

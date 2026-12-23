@@ -1,3 +1,4 @@
+import { S, sch } from './diagram-kit.js';
 import { THREE, add, many, group, mat, box, cyl, tube, curve, screws, dots, paint, rnd, clamp } from '../kit.js';
 import { PITCH, H, TOP, FACE, label, breadboard, jumper, resistor, led, button, socket, chip, tiny, dotLed, codeBox, drawCode, laptop } from './board-kit.js';
 import { uno, pin, X, Z, PY } from './mcu-kit.js';
@@ -48,7 +49,7 @@ function build(root, st) {
 }
 
 const code = st => codeBox(PROGRAMS[st.program].name, PROGRAMS[st.program].code(st), run(st).on);
-const TXT = () => `<svg viewBox="0 0 380 96" role="img" aria-label="รับค่า ประมวลผล สั่งงาน">${[['รับค่า', 'ปุ่ม เซนเซอร์', '#3aa65a'], ['คิดตามโค้ด', 'ไมโครคอนโทรลเลอร์', '#1f6f9a'], ['สั่งงาน', 'ไฟ มอเตอร์ เสียง', '#d8742c']].map(([a, b, c], i) => `<g transform="translate(${i * 130} 0)"><rect x="2" y="14" width="112" height="66" rx="12" fill="${c}"/><text x="58" y="44" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${a}</text><text x="58" y="64" text-anchor="middle" font-size="11" fill="#fff">${b}</text>${i < 2 ? '<path d="M116 47h11m-5-5l5 5-5 5" stroke="#1b2233" stroke-width="2.5" fill="none"/>' : ''}</g>`).join('')}</svg>`;
+const TXT = () => sch(96, 'ทุกโครงงานมีสามส่วน', 1, S.arr(105, 48, 125, 48), S.arr(233, 48, 253, 48), S.node(54, 48, 98, 84, 'รับค่า', { i: 'hand', s: 'ปุ่ม เซนเซอร์' }), S.node(180, 48, 104, 84, 'คิดตามโค้ด', { i: 'cpu', s: 'บอร์ด', on: 1 }), S.node(306, 48, 102, 84, 'สั่งงาน', { i: 'bulb', s: 'ไฟ มอเตอร์ เสียง' }));
 
 export default {
   id: 'arduino', title: 'Arduino UNO และไฟกะพริบ', en: 'Arduino UNO and Blink',
@@ -82,7 +83,7 @@ export default {
     { id: 'laptop', name: 'คอมพิวเตอร์เขียนโค้ด', en: 'Arduino IDE', text: 'เขียนโปรแกรมใน Arduino IDE แล้วกดอัปโหลดผ่านสาย USB แถบสีเหลืองคือบรรทัดที่กำลังทำงาน' }
   ],
   overview: `<p class="lead">Arduino คือคอมพิวเตอร์จิ๋วที่เราเขียนโปรแกรมสั่งไฟ มอเตอร์ และเซนเซอร์ได้เอง</p>
-  <figure><figcaption>ทุกโครงงานมีสามส่วน</figcaption>${TXT()}</figure>
+  <figure>${TXT()}</figure>
   <p>โปรแกรมแรกที่ทุกคนเขียนคือ<b>ไฟกะพริบ</b> สั่งขา 9 ให้มีไฟ รอครึ่งวินาที แล้วสั่งให้ดับ วนซ้ำไปเรื่อย ๆ</p>
   <h3>โครงของโปรแกรม</h3><table><tbody><tr><td><b>setup()</b></td><td>ทำครั้งเดียวตอนเปิดเครื่อง เช่น บอกว่าขาไหนเป็นขาออก</td></tr><tr><td><b>loop()</b></td><td>ทำซ้ำไม่รู้จบ ใส่งานหลักไว้ที่นี่</td></tr></tbody></table>
   <h3>ทำไมต้องมีตัวต้านทาน</h3><p>ขา 9 จ่าย 5 โวลต์ LED สีแดงใช้ราว 2 โวลต์ เหลือ 3 โวลต์ให้ตัวต้านทาน กระแสจึงเท่ากับ 3 ÷ 220 = 0.0136 แอมป์ หรือราว 14 มิลลิแอมป์ อยู่ในช่วงปลอดภัยของขา</p>

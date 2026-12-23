@@ -1,21 +1,16 @@
 import { THREE, res, studio, paint, setAccent, highlight, partOf, clamp, mix } from './kit.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { TRADES, ready } from './curriculum.js';
+import { TRADES, ready, store } from './curriculum.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main'), load = $('#load'), trade = document.body.dataset.trade;
 const icon = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', turn: 'M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7', home: 'M4 11l8-7 8 7M6 10v10h12V10', tag: 'M3 12V4h8l10 10-8 8zM7.500 8.500h.01',
-  pause: 'M8 5v14M16 5v14', play: 'M7 4l13 8-13 8z', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', ok: 'M4 12.500l5 5L20 6.500'
+  pause: 'M8 5v14M16 5v14', play: 'M7 4l13 8-13 8z', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', ok: 'M4 12.500l5 5L20 6.500', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'
 };
 const TABS = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']];
 
-/* จำบทที่เรียนจบไว้ในเครื่องของนักเรียน */
-const store = {
-  get() { try { return JSON.parse(localStorage.getItem('chang.done')) || {}; } catch { return {}; } },
-  done(k) { try { localStorage.setItem('chang.done', JSON.stringify({ ...this.get(), [k]: 1 })); } catch { /* โหมดส่วนตัว: ไม่จำก็ยังเรียนได้ */ } }
-};
 /** โหลดไฟล์บทเมื่อเปิดบทนั้น */
 const lesson = (t, id) => import(`./lessons/${t}-${id}.js`).then(m => m.default);
 
@@ -139,6 +134,7 @@ function lessonPage(t, L, chapter) {
   main.innerHTML = `<div class="lab">
     <section class="stage" aria-label="โมเดล 3 มิติ ${L.title}"><svg class="lines" aria-hidden="true"></svg><div class="tags"></div>
       <div class="live" aria-hidden="true"></div><div class="hint">${L.hint || (innerWidth > 960 ? 'ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม' : 'ลากเพื่อหมุนโมเดล')}</div>
+      <p class="sig" lang="en">By KruFlag Peerakan</p>
       <div class="tools"><button data-t="play" aria-label="หยุดภาพ">${icon(I.pause)}</button><button data-t="tag" aria-label="ป้ายชื่อ" aria-pressed="true">${icon(I.tag)}</button><button data-t="in" aria-label="ซูมเข้า">${icon(I.plus)}</button><button data-t="out" aria-label="ซูมออก">${icon(I.minus)}</button><button data-t="turn" aria-label="หมุน 45 องศา">${icon(I.turn)}</button><button data-t="home" aria-label="กลับมุมเดิม">${icon(I.home)}</button></div>
     </section>
     <section class="strip" aria-label="เลือกบทเรียน"></section>
@@ -189,17 +185,27 @@ function foot() {
 }
 
 function strip() {
-  const { t, L } = ui, chs = TRADES[t].chapters, [name, ls] = chs[ui.chapter], done = store.get(), el = $('.strip');
-  el.innerHTML = `<button class="chap" aria-expanded="false" aria-controls="menu">${name} ${icon(I.down)}</button><span>หมวด ${ui.chapter + 1} จาก ${chs.length}</span>
-    <div class="menu" id="menu" hidden>${chs.map(([n, l], i) => { const k = l.filter(x => x[1]).length; return `<button data-c="${i}"${i === ui.chapter ? ' aria-current="true"' : ''}><i>${i + 1}</i><span><b>${n}</b><small>${l.length} บท · ${k ? 'พร้อมเรียน ' + k : 'เร็ว ๆ นี้'}</small></span></button>`; }).join('')}</div>
-    <div class="cards">${ls.map(([n, id, count], i) => id
+  const { t, L } = ui, chs = TRADES[t].chapters, c = ui.chapter, [name, ls] = chs[c], done = store.get(), el = $('.strip');
+  const own = ls.findIndex(l => l[1] === L.id), fin = l => l.filter(x => done[t + '/' + x[1]]).length, sum = f => chs.reduce((s, [, l]) => s + f(l), 0), next = chs[c + 1];
+  el.innerHTML = `<div class="nav"><button class="chap" aria-expanded="false" aria-controls="menu">${icon(I.grid)}<span><small>เลือกหมวด · มี ${chs.length} หมวด</small><b>${c + 1}. ${name}</b></span>${icon(I.down)}</button>
+      <div class="prog"><p><b>${own < 0 ? `หมวดนี้มี ${ls.length} บท` : `บทที่ ${own + 1} จาก ${ls.length} ในหมวดนี้`}</b><span>เรียนจบ ${sum(fin)} จาก ${sum(l => l.length)} บท</span></p>
+        <div class="segs" role="group" aria-label="หมวดทั้งหมด">${chs.map(([n, l], i) => `<button data-c="${i}" style="--p:${fin(l) / l.length * 100}%"${i === c ? ' aria-current="true"' : ''} title="หมวด ${i + 1} ${n} (จบ ${fin(l)} จาก ${l.length} บท)" aria-label="หมวด ${i + 1} ${n} เรียนจบ ${fin(l)} จาก ${l.length} บท">${i + 1}</button>`).join('')}</div></div></div>
+    <div class="menu" id="menu" hidden>${chs.map(([n, l], i) => `<button data-c="${i}"${i === c ? ' aria-current="true"' : ''}><i>${i + 1}</i><span><b>${n}</b><small>${l.length} บท · เรียนจบ ${fin(l)}</small></span></button>`).join('')}<p>ตอบแบบทดสอบท้ายบทครบทุกข้อ นับว่าเรียนจบบทนั้น</p></div>
+    <div class="rail"><div class="cards">${ls.map(([n, id, count], i) => id
       ? `<a class="card" href="#${id}"${id === L.id ? ' aria-current="page"' : ''}><i>${i + 1}</i>${thumb(t, id)}<span><b>${n}</b><small>${count} ชิ้นส่วน</small></span>${done[t + '/' + id] ? `<span class="ok" role="img" aria-label="เรียนจบแล้ว">${icon(I.ok)}</span>` : ''}</a>`
-      : `<div class="card soon"><i>${i + 1}</i><span><b>${n}</b><small>เร็ว ๆ นี้</small></span></div>`).join('')}</div>`;
+      : `<div class="card soon"><i>${i + 1}</i><span><b>${n}</b><small>เร็ว ๆ นี้</small></span></div>`).join('')}${next ? `<button class="card more" data-c="${c + 1}"><span><small>หมวดถัดไป · ${next[1].length} บท</small><b>${c + 2}. ${next[0]}</b></span>${icon(I.right)}</button>` : ''}</div>
+      <button class="slide" data-d="-1" aria-label="เลื่อนดูบทก่อนหน้า">${icon(I.left)}</button><button class="slide" data-d="1" aria-label="เลื่อนดูบทถัดไป">${icon(I.right)}</button></div>`;
   const row = $('.cards'), now = $('.card[aria-current]'); if (now) row.scrollLeft += now.getBoundingClientRect().left - row.getBoundingClientRect().left - 60;
-  const menu = $('.menu'), btn = $('.chap');
+  const menu = $('.menu'), btn = $('.chap'), [back, fwd] = $$('.slide');
+  row.onscroll = () => { back.hidden = row.scrollLeft < 8; fwd.hidden = row.scrollLeft + row.clientWidth > row.scrollWidth - 8; }; row.onscroll();
   btn.onclick = () => { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', !menu.hidden); if (!menu.hidden) $('[aria-current]', menu)?.focus(); };
-  menu.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { ui.chapter = +b.dataset.c; strip(); $('.chap').focus(); } };
+  el.onclick = e => {
+    const b = e.target.closest('[data-c]'), d = e.target.closest('[data-d]');
+    if (d) row.scrollBy({ left: d.dataset.d * row.clientWidth * .8, behavior: 'smooth' });
+    if (b) { ui.chapter = +b.dataset.c; strip(); $('.chap').focus({ preventScroll: true }); }
+  };
 }
+addEventListener('resize', () => $('.cards')?.onscroll());
 document.addEventListener('click', e => { const m = $('.menu'); if (m && !m.hidden && !e.target.closest('.menu,.chap')) $('.chap').click(); });
 document.addEventListener('keydown', e => { const m = $('.menu'); if (e.key === 'Escape' && m && !m.hidden) { $('.chap').click(); $('.chap').focus(); } });
 

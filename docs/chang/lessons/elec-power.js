@@ -15,7 +15,7 @@ function build(root, st) {
   const F = flow(root, [a, [[-1.6, .4, -.4], [2, 1.4, -.4], [5.8, .4, -.4]], b], 44); let t = 0;
   return { update(dt) { const s = solve(st); t += st.playing ? dt : 0; for (const w of keys) { G[w].visible = w === +st.w; } G[st.w].r.heat((s.k - .6) * .8); F(drift(t * (.2 + s.i * 14)), s.i ? 1 : 0); P.set(volt(+st.v)); sm(t, s.k - 1); sc(st); } };
 }
-const schematic = st => { const s = solve(st); return sch(160, `100 โอห์ม กำลัง ${watt(s.p)}`, true, S.w(60, 80, 60, 36, 300, 36, 300, 130, 60, 130, 60, 80), S.bat(60, 84, volt(+st.v)), S.r(300, 84, '', 1), S.t(284, 89, ohm(R), 'end'), S.t(180, 60, 'I = ' + amp(s.i)), S.t(180, 108, 'P = ' + watt(s.p), 'middle', s.k > 1 ? '#d8402c' : '#1b2233')); };
+const schematic = st => { const s = solve(st); return sch([17, 121], `100 โอห์ม กำลัง ${watt(s.p)}`, 1, S.w(60, 80, 60, 36, 300, 36, 300, 130, 60, 130, 60, 80), S.bat(60, 84, volt(+st.v)), S.r(300, 84, '', 1), S.t(284, 89, ohm(R), 'end'), S.v(180, 40, 'I = ' + amp(s.i)), S.v(180, 89, 'P = ' + watt(s.p), 'middle', s.k > 1 ? '#c2321f' : 'var(--acc)')); };
 const N = { v: 5, w: .5 };
 export default {
   id: 'power', title: 'กำลังไฟฟ้าและความร้อน', en: 'Power & heat', view: { from: [1, 12, 18], at: [0, 2.8, 0], size: [19.4, 13.6] }, state: { ...N, v: 8, w: .5 }, build, live_: { schematic },

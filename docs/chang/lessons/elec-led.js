@@ -10,7 +10,7 @@ function build(root, st) {
   return { update(dt) { const s = solve(st); t += st.playing ? dt : 0; q += ((st.dir === 'rev' ? 1 : 0) - q) * (dt ? 1 - Math.exp(-dt * 7) : 1); L.g.rotation.y = -Math.PI / 2 + q * Math.PI; L.tint(LEDS[st.c][2]); L.set(s.dead || st.c === 'ir' ? 0 : Math.min(1.1, (s.i / .02) ** .6)); F(drift(t * Math.min(3, .5 + s.i * 60)), s.i && !s.dead ? 1 : 0); P.set(volt(+st.v)); sm(t, s.dead ? .5 : 0); sg.set(s.dead ? 'เกินพิกัด หลอดเสีย' : st.dir === 'rev' ? 'กลับขั้ว กระแสไม่ไหล' : s.i ? `ติด แรงดันตกคร่อม ${s.vf} V` : `แรงดันไม่ถึง ${s.vf} V`, s.dead ? 0xf5bcae : s.i ? 0xbfe6cb : 0xf4e2b0); },
     pick: p => ['lens', 'die', 'anode', 'cathode'].includes(p) ? { dir: st.dir === 'rev' ? 'fwd' : 'rev' } : undefined };
 }
-const schematic = st => { const s = solve(st), on = s.i > 0 && !s.dead; return sch(170, `LED ${on ? 'ติด' : 'ดับ'}`, on, S.w(60, 85, 60, 40, 300, 40, 300, 140, 60, 140, 60, 85), S.bat(60, 89, volt(+st.v)), S.r(170, 40, '100 Ω'), S.d(300, 90, '', st.dir === 'rev' ? -90 : 90, on ? '#ffd84d' : '#fff'), S.t(276, 95, LEDS[st.c][0], 'end')); };
+const schematic = st => { const s = solve(st), on = s.i > 0 && !s.dead; return sch([3, 145], `LED ${on ? 'ติด' : 'ดับ'}`, on, S.w(60, 85, 60, 40, 300, 40, 300, 140, 60, 140, 60, 85), S.bat(60, 89, volt(+st.v)), S.r(170, 40, '100 Ω'), S.d(300, 90, '', st.dir === 'rev' ? -90 : 90, on ? '#ffd84d' : '#fff'), S.t(276, 95, LEDS[st.c][0], 'end')); };
 const N = { v: 5, c: 'red', dir: 'fwd' };
 export default {
   id: 'led', title: 'ขั้วของ LED', en: 'LED polarity', view: { from: [1, 10, 17], at: [0, 1.9, 0], size: [16.8, 11] }, state: { ...N }, build, live_: { schematic },

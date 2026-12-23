@@ -91,9 +91,9 @@ function chart(st) {
   const d0 = st.deg < 260 ? st.deg + 720 : st.deg, a = x(720 + T.open), b = x(720), now = d0 >= 480 && d0 <= 980 ? `<path d="M${x(d0).toFixed(1)} 14V118" stroke="#1b2233" stroke-width="1.5" stroke-dasharray="4 3"/>` : '';
   return `<figcaption>ระยะยกวาล์วใน 1 รอบการทำงาน</figcaption><svg viewBox="0 0 370 150" role="img" aria-label="กราฟระยะยกวาล์วไอเสียและไอดี">
   ${T.overlap ? `<rect x="${a.toFixed(1)}" y="14" width="${(b - a).toFixed(1)}" height="104" fill="#f7c21e" opacity=".45"/>` : ''}<path d="M20 118H352M${x(720)} 118v5" stroke="#1b2233" stroke-width="1.5"/>
-  <path d="${line(EX_MID, EX_HALF, 9)}" fill="none" stroke="#c7452f" stroke-width="3"/><path d="${line(720 + T.mid, T.half, T.mm)}" fill="none" stroke="#2f7fd0" stroke-width="3"/>${now}
-  <text x="${x(610)}" y="${y(9) - 6}" text-anchor="middle" font-size="13" fill="#c7452f">ไอเสีย</text><text x="${x(720 + T.mid).toFixed(1)}" y="${(y(T.mm) - 6).toFixed(1)}" text-anchor="middle" font-size="13" fill="#1f5fa8">ไอดี ${T.mm} มม.</text><text x="${x(720)}" y="138" text-anchor="middle" font-size="12">ศูนย์ตายบน</text></svg>
-  <p class="legend"><i style="--k:#f7c21e"></i>วาล์วเหลื่อม ${Math.round(T.overlap)}°</p>`;
+   <path d="${line(EX_MID, EX_HALF, 9)}" fill="#c7452f" fill-opacity=".12" stroke="#c7452f" stroke-width="3"/> <path d="${line(720 + T.mid, T.half, T.mm)}" fill="#2f7fd0" fill-opacity=".12" stroke="#2f7fd0" stroke-width="3"/>${now}
+  <text x="${x(720)}" y="138" text-anchor="middle" font-size="12">ศูนย์ตายบน</text></svg>
+  <p class="legend"><i style="--k:#c7452f"></i>ไอเสีย <i style="--k:#2f7fd0"></i>ไอดี ${T.mm} มม. <i style="--k:#f7c21e"></i>วาล์วเหลื่อม ${Math.round(T.overlap)}°</p>`;
 }
 
 export default {

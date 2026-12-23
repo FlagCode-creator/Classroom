@@ -56,3 +56,9 @@ export const TRADES = {
 };
 /** บทที่พร้อมเรียนของช่าง t; c = ลำดับหมวด n = จำนวนชิ้นส่วน */
 export const ready = t => TRADES[t].chapters.flatMap(([, ls], c) => ls.filter(l => l[1]).map(l => ({ id: l[1], n: l[2], c })));
+
+/** จำบทที่เรียนจบไว้ในเครื่องของนักเรียน */
+export const store = {
+  get() { try { return JSON.parse(localStorage.getItem('chang.done')) || {}; } catch { return {}; } },
+  done(k) { try { localStorage.setItem('chang.done', JSON.stringify({ ...this.get(), [k]: 1 })); } catch { /* โหมดส่วนตัว: ไม่จำก็ยังเรียนได้ */ } }
+};

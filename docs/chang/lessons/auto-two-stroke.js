@@ -115,7 +115,7 @@ function build(root, st) {
 }
 
 const ports = (() => {
-  const row = (x, name, a, b, c) => `<g transform="translate(${x} 0)"><rect x="8" y="14" width="86" height="92" fill="#f7f2e6" stroke="#1b2233" stroke-width="2.5"/><path d="M94 52h26v18H94" fill="${b ? '#e59184' : '#ded6c6'}" stroke="#1b2233" stroke-width="2"/><path d="M8 60H-10v16H8" fill="${c ? '#9fd0f2' : '#ded6c6'}" stroke="#1b2233" stroke-width="2"/><rect x="10" y="${a}" width="82" height="${104 - a}" fill="#c3ccd6" stroke="#1b2233" stroke-width="2"/><text x="52" y="128" text-anchor="middle" font-size="13" font-weight="600">${name}</text></g>`;
+  const row = (x, name, a, b, c) => `<g transform="translate(${x} 0)"><rect x="8" y="14" width="86" height="92" fill="#f7f2e6" stroke="#1b2233" stroke-width="2.5"/><path d="M94 52h26v18H94" fill="${b ? '#e59184' : '#ded6c6'}" stroke="#1b2233" stroke-width="2"/><path d="M8 60H-10v16H8" fill="${c ? '#9fd0f2' : '#ded6c6'}" stroke="#1b2233" stroke-width="2"/><rect x="10" y="${a}" width="82" height="${104 - a}" fill="#c3ccd6" stroke="#1b2233" stroke-width="2"/>${b ? '<path d="M98 61h15m-5-5l5 5-5 5" fill="none" stroke="#1b2233" stroke-width="2.2"/>' : ''}${c ? '<path d="M-8 68H5m-5-5l5 5-5 5" fill="none" stroke="#1b2233" stroke-width="2.2"/>' : ''}<text x="52" y="128" text-anchor="middle" font-size="13" font-weight="600">${name}</text></g>`;
   return `<svg viewBox="0 0 470 138" role="img" aria-label="ลูกสูบปิดและเปิดพอร์ต">${row(20, 'ปิดทั้งสอง', 30, 0, 0)}${row(180, 'ไอเสียเปิดก่อน', 59, 1, 0)}${row(340, 'เปิดทั้งสอง', 76, 1, 1)}</svg>`;
 })();
 

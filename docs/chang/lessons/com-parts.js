@@ -1,3 +1,4 @@
+import { S, sch } from './diagram-kit.js';
 import { THREE, D, add, many, group, mat, box, cyl, ball, rbox, rect, disc, ring, holes, poly, slab, tube, curve, screws, fanBlades, rnd, dots, paint, clamp, mix } from '../kit.js';
 
 /* ---------- ค่าจำลอง ---------- */
@@ -212,11 +213,8 @@ export function build(root, st) {
   };
 }
 
-function flowMap() {
-  const b = (x, y, t, s, f) => `<g><rect x="${x}" y="${y}" width="86" height="46" rx="8" fill="${f}" stroke="#1b2233" stroke-width="2"/><text x="${x + 43}" y="${y + 21}" text-anchor="middle" font-weight="600" font-size="14">${t}</text><text x="${x + 43}" y="${y + 37}" text-anchor="middle" font-size="11">${s}</text></g>`;
-  return `<svg viewBox="0 0 372 150" role="img" aria-label="ข้อมูลเดินทางจาก SSD ไป RAM ไปซีพียู ไปการ์ดจอ และออกจอภาพ"><g fill="none" stroke="var(--acc)" stroke-width="3"><path d="M94 33h40m-9-6l9 6-9 6M230 27h40m-9-6l9 6-9 6M274 41h-40m9-6l-9 6 9 6M317 60v32m-6-9l6 9 6-9M270 117h-40m9-6l-9 6 9 6"/></g>
-  ${b(6, 10, 'SSD', 'เก็บถาวร', '#d6e8f5')}${b(140, 10, 'RAM', 'พักชั่วคราว', '#dfe6fb')}${b(278, 10, 'ซีพียู', 'ประมวลผล', '#ffe2cc')}${b(278, 94, 'การ์ดจอ', 'สร้างภาพ', '#ffe2cc')}${b(140, 94, 'จอภาพ', 'แสดงผล', '#e2f2e6')}</svg>`;
-}
+const flowMap = () => sch(192, 'ข้อมูลเดินทางอย่างไรเมื่อเปิดโปรแกรม', 1, S.arr(102, 46, 128, 46), S.arr(230, 38, 256, 38), S.arr(258, 54, 232, 54), S.arr(308, 86, 308, 106), S.arr(258, 148, 232, 148),
+  S.node(52, 46, 96, 78, 'SSD', { i: 'disk', s: 'เก็บถาวร' }), S.node(180, 46, 98, 78, 'RAM', { i: 'ram', s: 'พักชั่วคราว' }), S.node(308, 46, 98, 78, 'ซีพียู', { i: 'cpu', s: 'ประมวลผล', on: 1 }), S.node(308, 148, 98, 78, 'การ์ดจอ', { i: 'gpu', s: 'สร้างภาพ' }), S.node(180, 148, 98, 78, 'จอภาพ', { i: 'pc', s: 'แสดงผล' }));
 
 export default {
   id: 'parts', title: 'ส่วนประกอบคอมพิวเตอร์', en: 'Inside the computer',
@@ -238,7 +236,7 @@ export default {
   ],
   overview: `<p class="lead">คอมพิวเตอร์ทุกเครื่อง ตั้งแต่โทรศัพท์ถึงเครื่องเซิร์ฟเวอร์ มีชิ้นส่วนหลักชุดเดียวกัน ต่างกันที่ขนาดและความเร็ว</p>
   <p>โมเดลนี้เปิดฝาข้างให้เห็นด้านใน ลองเลื่อน "แยกชิ้นส่วน" ในแท็บปรับค่า แล้วดูว่าแต่ละชิ้นอยู่ตรงไหน</p>
-  <figure><figcaption>ข้อมูลเดินทางอย่างไรเมื่อเปิดโปรแกรม</figcaption>${flowMap()}</figure>
+  <figure>${flowMap()}</figure>
   <h3>RAM กับ SSD ต่างกันอย่างไร</h3>
   <p>SSD เหมือน<b>ตู้เก็บหนังสือ</b> เก็บได้มากและเก็บถาวร ส่วน RAM เหมือน<b>โต๊ะเรียน</b> หยิบใช้ได้เร็วแต่พื้นที่จำกัด เลิกเรียนแล้วต้องเก็บโต๊ะให้ว่าง</p>
   <table><thead><tr><th></th><th>RAM</th><th>SSD</th></tr></thead><tbody><tr><td>หน้าที่</td><td>พักข้อมูลที่ใช้อยู่</td><td>เก็บข้อมูลถาวร</td></tr><tr><td>ความเร็ว</td><td>เร็วกว่ามาก</td><td>ช้ากว่า</td></tr><tr><td>ปิดเครื่อง</td><td>ข้อมูลหาย</td><td>ข้อมูลยังอยู่</td></tr></tbody></table>

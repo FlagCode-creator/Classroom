@@ -14,7 +14,13 @@ function build(root, st) {
   const sc = scope(root, st, { at: [-1.6, 8, -3], w: 9.6, h: 3.6, draw: (q, w, h, s, t) => plot(q, w, h, { title: s.live ? s.grid ? 'ไฟออก: จากการไฟฟ้า' : 'ไฟออก: จากแบตเตอรี่' : 'ไม่มีไฟออก', x: [0, 60], y: [-350, 350], xl: 'ms', yl: 'V', lines: [[x => { if (!s.live) return 0; const c = !s.grid && x > 18 && x < 18 + TR; if (c) return 0; const v = 325 * Math.sin((x / 20 + (s.grid ? t * .5 : 0)) * Math.PI * 2); return s.grid || x <= 18 ? v : Math.abs(v) < 130 ? 0 : Math.sign(v) * 250; }, '#ffb347', '', 6]], vl: s.grid ? [] : [[18, 'rgba(255,122,106,.8)'], [18 + TR, 'rgba(127,224,168,.8)']] }) }); let t = 0;
   return { update(dt) { t += st.playing ? dt : 0; const on = out(st), bat = !st.grid && on; arm.rotation.z = st.grid ? .25 : -.25; F[0](drift(t, 1), st.grid ? 1 : 0); F[1](t * .3, st.grid && st.soc < 100 ? .8 : 0); F[2](t * .3, bat ? 1 : 0); F[3](drift(t, 1), on ? 1 : 0); sm.emissiveIntensity = on ? .7 : 0; ms.set(on ? st.grid ? 'ทำงานปกติ' : 'บันทึกงานด่วน' : 'ดับ', on ? st.grid ? 0xbfe6cb : 0xf4e2b0 : 0xf5bcae); wt.set(st.grid ? 'ไฟปกติ' : 'ไฟดับ', st.grid ? 0xbfe6cb : 0xf5bcae); bs.set(st.soc.toFixed(0) + '%', st.soc < 30 ? 0xf5bcae : 0xffffff); sc({ live: on, grid: st.grid }, t, st.grid ? 8 : 1); } };
 }
-const schematic = st => { const on = out(st), b = !st.grid && on; return sch(160, 'ผัง UPS แบบ Line Interactive', on, S.w(16, 40, 96, 40), S.t(8, 28, 'ไฟบ้าน', 'start'), S.sw(116, 40, st.grid, 'รีเลย์'), S.w(136, 40, 320, 40), S.box(320, 60, 60, 60, 'คอม'), S.w(60, 40, 60, 104), S.box(60, 122, 72, 36, 'ชาร์จ'), S.w(96, 122, 126, 122), S.box(166, 122, 80, 36, `แบต ${st.soc.toFixed(0)}%`), S.w(206, 122, 226, 122), S.box(266, 122, 80, 36, 'อินเวอร์เตอร์'), b ? S.c2('#e07b28', S.w(226, 104, 206, 40)) : S.t(220, 84, 'รอ')); };
+const schematic = st => {
+  const on = out(st), b = !st.grid && on, go = (k, ...p) => k ? S.arr(...p) : S.dash(S.w(...p));
+  return sch(204, 'ผัง UPS แบบ Line Interactive', on,
+    st.grid ? S.w(88, 40, 262, 40) : S.dash(S.w(88, 40, 160, 40) + S.w(190, 40, 262, 40)), S.sw(174, 40, st.grid, ''), S.t(174, 66, 'รีเลย์'), go(st.grid, 48, 74, 48, 128),
+    go(st.grid, 86, 164, 124, 164), go(b, 220, 164, 252, 164), go(b, 304, 130, 304, 76), S.t(294, 108, b ? 'จ่ายแทน' : 'รอ', 'end'),
+    S.node(48, 40, 80, 68, 'ไฟบ้าน', { i: 'pole', off: !st.grid }), S.node(304, 40, 80, 68, 'คอม', { i: 'pc', on, off: !on }), S.node(48, 164, 76, 68, 'ชาร์จ', { i: 'bolt', off: !st.grid }), S.node(174, 164, 92, 68, 'แบตเตอรี่', { i: 'bat', s: `${st.soc.toFixed(0)}%` }), S.node(304, 164, 100, 68, 'อินเวอร์เตอร์', { i: 'inv', off: !b }));
+};
 const N = { grid: true, load: 'pc', age: 'new', soc: 100, gap: 0, off: false };
 export default {
   id: 'ups', title: 'เครื่องสำรองไฟ', en: 'UPS', view: { from: [2, 8, 21], at: [0, 4.8, -.6], size: [20.6, 13] }, state: { ...N }, build, live_: { schematic }, tick,
