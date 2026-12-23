@@ -26,7 +26,7 @@ function build(root, st) {
   add(root, cyl(.07, 7.6), steel, { at: [-X + 1.2, .1, 0], rot: [H, 0, 0], part: 'frame' });
   // พื้น
   const colr = { dry: new THREE.Color(0x50565f), wet: new THREE.Color(0x46627a), mud: new THREE.Color(0x7a5232) }, gm = ['front', 'rear'].map((k, i) => { const m = new THREE.MeshStandardMaterial({ color: 0x50565f, roughness: .9 }); add(root, box(9.8, .2, 11.4), m, { at: [i ? 5 : -5, -1.86, 0], part: 'ground' }); return { m, k }; }), flow = dots(root, 60, .15, 0xff7a1a), splash = dots(root, 60, .15, 0x8a6038);
-  const scr = screen(root, { at: [1.4, 5.9, -4.6], w: 9.6, h: 3.3, px: 100, draw: (g, w, h) => { const d = drive(st); g.fillStyle = '#16222e'; g.fillRect(0, 0, w, h); const bar = (y, n, v, c) => { ink(g, n, 30, y + 34, 38, '#cfd8e2'); g.fillStyle = '#2b3b4b'; g.fillRect(240, y, 560, 44); g.fillStyle = c; g.fillRect(240, y, 560 * clamp(v / 2600), 44); ink(g, v.toFixed(0), 820, y + 36, 38); }; ink(g, { '2H': 'ขับสองล้อหลัง', '4H': 'ขับสี่ล้อ ความเร็วสูง', '4L': 'ขับสี่ล้อ เกียร์ต่ำ' }[st.mode], 30, 56, 46, '#ffd58a'); ink(g, 'N·m', w - 30, 56, 34, '#9fb4c8', 'right'); bar(86, 'ล้อหน้า', d.F, '#35a56b'); bar(146, 'ล้อหลัง', d.R, '#d9512f'); bar(206, 'รวม', d.sum, d.ok ? '#35c07a' : '#ff6a4a'); g.fillStyle = '#fff'; g.fillRect(240 + 560 * d.need / 2600 - 3, 78, 6, 180); ink(g, 'ขีดขาวคือแรงที่ต้องใช้', 30, h - 24, 34, '#9fb4c8'); } });
+  const scr = screen(root, { at: [1.4, 5.9, -4.6], w: 9.6, h: 3.3, px: 100, draw: (g, w, h) => { const d = drive(st); g.fillStyle = '#16222e'; g.fillRect(0, 0, w, h); const bar = (y, n, v, c) => { ink(g, n, 30, y + 34, 38, '#cfd8e2'); g.fillStyle = '#2b3b4b'; g.fillRect(240, y, 560, 44); g.fillStyle = c; g.fillRect(240, y, 560 * clamp(v / 2600), 44); ink(g, v.toFixed(0), 820, y + 36, 38); }; ink(g, { '2H': 'ขับสองล้อหลัง', '4H': 'ขับสี่ล้อ ความเร็วสูง', '4L': 'ขับสี่ล้อ เกียร์ต่ำ' }[st.mode], 30, 56, 46, '#ffd58a'); ink(g, 'N·m', w - 30, 56, 34, '#9fb4c8', 'right'); bar(86, 'ล้อหน้า', d.F, '#35a56b'); bar(146, 'ล้อหลัง', d.R, '#d9512f'); bar(206, 'รวม', d.sum, d.ok ? '#35c07a' : '#ff6a4a'); g.fillStyle = '#fff'; g.fillRect(240 + 560 * d.need / 2600 - 3, 78, 6, 180); ink(g, 'ขีดสีขาวคือแรงที่ต้องใช้', 30, h - 24, 34, '#9fb4c8'); } });
   let a = 0, f = 0, r = 0, s = 0, t = 0, last = '', stg = 0, tilt = 0;
   return {
     update(dt) {
@@ -60,12 +60,12 @@ export default {
     { id: 'tyre', name: 'ยาง', en: 'Tyre', text: 'ดอกยางสำคัญพอ ๆ กับระบบขับสี่ล้อ' },
     { id: 'frame', name: 'แชสซี', en: 'Ladder frame', text: 'โครงเหล็กรับน้ำหนัก' },
     { id: 'ground', name: 'พื้น', en: 'Ground', text: 'เลือกพื้นใต้ล้อหน้าและหลังแยกกัน' },
-    { id: 'screen', key: 1, name: 'กราฟแรงบิด', en: 'Torque chart', at: [-4.6, 1.2, .2], text: 'รวมถึงขีดขาวเมื่อใด รถไปได้เมื่อนั้น' }
+    { id: 'screen', key: 1, name: 'กราฟแรงบิด', en: 'Torque chart', at: [-4.6, 1.2, .2], text: 'เมื่อแรงรวมถึงขีดสีขาว รถจึงไปได้' }
   ],
   overview: `<p class="lead">แรงเครื่องเท่าเดิม แต่ลงพื้นผ่านสี่ล้อแทนสองล้อ โอกาสที่ล้อจะหมุนฟรีจึงลดลงมาก</p>
   <h3>เลือกโหมดให้ถูก</h3><table><thead><tr><th>โหมด</th><th>ใช้เมื่อ</th></tr></thead><tbody><tr><td>2H</td><td>ถนนปกติ ประหยัด</td></tr><tr><td>4H</td><td>ถนนลื่น ลูกรัง ฝนตก</td></tr><tr><td>4L</td><td>หล่ม ทางชัน ไม่เกิน 25–30 กม./ชม.</td></tr></tbody></table>
   <h3>ห้ามใช้ 4H หรือ 4L บนถนนแห้ง</h3><p>เวลาเลี้ยว ล้อหน้าวิ่งไกลกว่าล้อหลัง รถกระบะทั่วไปไม่มีเฟืองกลาง เพลาหน้าหลังจึงบิดสู้กัน พวงมาลัยหนัก รถกระตุก และเฟืองพังได้ รถที่มีเฟืองกลาง (AWD) ไม่มีปัญหานี้</p>
-  <div class="danger"><b>ความปลอดภัย</b> สี่ล้อช่วยให้ออกตัว ไม่ได้ช่วยให้หยุดเร็วขึ้น บนถนนลื่นต้องลดความเร็วเท่าเดิม ลากรถติดหล่มให้คนอยู่ห่างสายลากอย่างน้อย 1.5 เท่าของความยาวสาย สายขาดแล้วฟาดถึงชีวิต</div>`,
+  <div class="danger"><b>ความปลอดภัย</b> สี่ล้อช่วยให้ออกตัว ไม่ได้ช่วยให้หยุดเร็วขึ้น บนถนนลื่นต้องลดความเร็วเท่าเดิม ลากรถติดหล่มให้คนอยู่ห่างสายลากอย่างน้อย 1.5 เท่าของความยาวสาย สายที่ขาดฟาดคนจนเสียชีวิตได้</div>`,
   steps: [
     { title: 'ขับสองล้อ ติดหล่ม', text: 'ล้อหลังอยู่ในโคลน หมุนฟรี', set: { ...N, mode: '2H', slope: 'hill' }, focus: 'rearshaft' },
     { title: 'เข้า 4H', text: 'โซ่ส่งกำลังไปเพลาหน้า', set: { ...N }, focus: 'chain' },

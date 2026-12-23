@@ -62,7 +62,7 @@ function build(root, st) {
   };
 }
 
-const CODE = ['#include <WiFi.h>', '#include <WebServer.h>', 'WebServer server(80);', '', 'void setup() {', '  pinMode(4, OUTPUT);', '  WiFi.begin("ชื่อไวไฟ", "รหัสผ่าน");', '  while (WiFi.status() != WL_CONNECTED)', '    delay(500);               // รอจนต่อได้', '  server.on("/on", [] {       // มีคนเปิดหน้านี้', '    digitalWrite(4, HIGH);', '    server.send(200, "text/plain", "ON"); });', '  server.on("/off", [] {', '    digitalWrite(4, LOW);', '    server.send(200, "text/plain", "OFF"); });', '  server.begin();', '}', 'void loop() { server.handleClient(); }'];
+const CODE = ['#include <WiFi.h>', '#include <WebServer.h>', 'WebServer server(80);', '', 'void setup() {', '  pinMode(4, OUTPUT);', '  WiFi.begin("ชื่อ Wi-Fi", "รหัสผ่าน");', '  while (WiFi.status() != WL_CONNECTED)', '    delay(500);               // รอจนต่อได้', '  server.on("/on", [] {       // มีคนเปิดหน้านี้', '    digitalWrite(4, HIGH);', '    server.send(200, "text/plain", "ON"); });', '  server.on("/off", [] {', '    digitalWrite(4, LOW);', '    server.send(200, "text/plain", "OFF"); });', '  server.begin();', '}', 'void loop() { server.handleClient(); }'];
 /** บรรทัดที่กำลังทำงาน */
 export const active = st => !link(st).ok ? [7, 8] : st.trip >= .4 && st.trip < .75 ? st.want === 'on' ? [9, 10, 11] : [12, 13, 14] : [17];
 const code = st => codeBox('โค้ดในบอร์ด', CODE, active(st));
@@ -78,7 +78,7 @@ export default {
   live_: { code },
   parts: [
     { id: 'module', key: 1, name: 'โมดูล ESP32', en: 'ESP32 module', at: [-.6, .5, .3], text: 'ใต้ฝาโลหะมีซีพียู 2 คอร์ หน่วยความจำ Wi-Fi และ Bluetooth ฝากันสัญญาณรบกวน' },
-    { id: 'antenna', key: 1, name: 'เสาอากาศบนแผ่นวงจร', short: 'เสาอากาศ', en: 'PCB antenna', at: [1.6, .05, -.6], text: 'ลายทองแดงซิกแซกทำหน้าที่เสาอากาศ ห้ามเอาโลหะหรือสายไฟวางทับ สัญญาณจะอ่อนลง' },
+    { id: 'antenna', key: 1, name: 'เสาอากาศบนแผ่นวงจร', short: 'เสาอากาศ', en: 'PCB antenna', at: [1.6, .05, -.6], text: 'ลายทองแดงซิกแซ็กทำหน้าที่เสาอากาศ ห้ามเอาโลหะหรือสายไฟวางทับ สัญญาณจะอ่อนลง' },
     { id: 'usb', key: 1, name: 'ช่อง USB', en: 'USB port', at: [-.6, .5, 0], text: 'จ่ายไฟและลงโปรแกรม ใช้สายที่ส่งข้อมูลได้ สายชาร์จอย่างเดียวลงโปรแกรมไม่ได้' },
     { id: 'buttons', key: 1, name: 'ปุ่ม EN และ BOOT', en: 'EN and BOOT', at: [0, .3, -.95], text: 'EN คือรีเซ็ต บางบอร์ดต้องกด BOOT ค้างไว้ตอนเริ่มอัปโหลด' },
     { id: 'serial', name: 'ชิป USB', en: 'USB-serial chip', text: 'แปลงข้อมูล USB ให้โมดูลเข้าใจ คอมพิวเตอร์อาจต้องลงไดรเวอร์ของชิปนี้' },
@@ -90,7 +90,7 @@ export default {
     { id: 'sensor', key: 1, name: 'เซนเซอร์อุณหภูมิ', en: 'DHT22 sensor', at: [0, 2.3, .4], text: 'วัดอุณหภูมิและความชื้น ส่งค่าเข้าขา 27 แล้วแสดงบนหน้าเว็บ' },
     { id: 'router', key: 1, name: 'เราเตอร์ Wi-Fi', en: 'Wi-Fi router', at: [1.6, .95, .6], text: 'แจกหมายเลข IP ให้ทุกเครื่องในวง และส่งต่อข้อความระหว่างกัน' },
     { id: 'phone', key: 1, name: 'มือถือ', en: 'Smartphone', at: [1.2, 5.6, .6], text: 'เปิดหน้าเว็บที่เก็บอยู่ในบอร์ด แตะโมเดลเพื่อสั่งเปิดปิดไฟ' },
-    { id: 'wires', name: 'สายจัมเปอร์', en: 'Jumper wires', text: 'แดงคือ 3.3 โวลต์ ดำคือ GND ส้มและเขียวคือสัญญาณ' }
+    { id: 'wires', name: 'สายจัมเปอร์', en: 'Jumper wires', text: 'สีแดงคือ 3.3 โวลต์ ดำคือ GND ส้มและเขียวคือสัญญาณ' }
   ],
   overview: `<p class="lead">ESP32 คล้าย Arduino แต่มี Wi-Fi และ Bluetooth ในตัว จึงสั่งงานและส่งข้อมูลผ่านเครือข่ายได้</p>
   <p>ในบทนี้บอร์ดทำตัวเป็น<b>เว็บเซิร์ฟเวอร์</b>ขนาดจิ๋ว มือถือเปิดหน้าเว็บจากบอร์ด กดปุ่มบนจอ แล้วไฟติด นี่คือหลักของบ้านอัจฉริยะและ IoT</p>

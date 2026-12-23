@@ -45,13 +45,14 @@ body:not([data-trade=home]) main{flex:1;min-height:0;display:flex}
 .lab{display:grid;gap:12px;padding:12px;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:minmax(0,1fr) auto;flex:1;min-height:0}
 .stage,.strip,.panel{border:1.5px solid var(--edge);border-radius:var(--r);background:var(--panel)}
 .stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#fffaf0,var(--soft) 72%);min-height:0}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab}
 .stage canvas:active{cursor:grabbing}
 .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--ink);stroke-width:1.2;fill:var(--ink)}
 .tag{position:absolute;left:0;top:0;padding:2px 9px;border:1.5px solid var(--ink);border-radius:7px;background:var(--panel);font-weight:600;font-size:.86rem;line-height:1.5;white-space:nowrap;will-change:transform;min-height:0}
 .tag:hover,.tag.on{background:var(--acc);color:#fff}
 .live{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;background:var(--ink);color:#fff;border-radius:10px;padding:6px 14px;line-height:1.4;pointer-events:none}
 .live b{font-size:1.02rem}.live span{font-size:.86rem;opacity:.85;font-variant-numeric:tabular-nums}
+.stage.busy .tags,.stage.busy .lines{opacity:0;pointer-events:none}
 .hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--panel);border:1.5px solid var(--line);border-radius:99px;padding:3px 14px;font-size:.84rem;color:var(--mut);pointer-events:none;transition:opacity .4s;white-space:nowrap}
 .tools{position:absolute;right:12px;bottom:12px;display:flex;background:var(--panel);border:1.5px solid var(--line);border-radius:11px;overflow:hidden}
 .tools button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center}

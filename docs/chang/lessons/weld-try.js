@@ -4,8 +4,8 @@ import { swap, tile, step, Q, K } from './elec-kit.js';
 import { weld, grade, FAULT, RODS, mid, arc, stick, strip, flank, cable, frameOf, clampOn, OXIDE, M } from './weld-kit.js';
 import { JOB, low, pieces, fixture } from './weld-jobs-kit.js';
 
-export const LEN = 150, N = 75, CELL = LEN / N, FAST = { hand: 4, auto: 8, many: 18 };   // ทุกแนวยาว 150 มม. แบ่ง 75 ช่อง; เวลาเร็วกว่าจริง
-export const MOVE = { str: 'เดินตรง', zig: 'ซิกแซก', moon: 'วงเดือน' };
+export const LEN = 150, N = 75, CELL = LEN / N, FAST = { hand: 4, hold: 6, auto: 8, many: 18 }, TOP = 200;   // ทุกแนวยาว 150 มม. แบ่ง 75 ช่อง; เวลาเร็วกว่าจริง
+export const MOVE = { str: 'เดินตรง', zig: 'ซิกแซ็ก', moon: 'วงเดือน' };
 const G = { j: 'butt', weave: 'str', a: 110, d: 3.2, t: 6, gap: 3, v: 150, tilt: 12 };
 export const runs = st => JOB[st.j].n(st.t / 10);
 /** เติมแนวเชื่อมจาก x0 ถึง x1 (มม.) ใช้เวลา sec วินาทีจริง */
@@ -14,6 +14,7 @@ export function lay(st, x0, x1, gap, sec) {
     if (i < 0 || i >= N) return; const c = st.cells[i] || (st.cells[i] = { s: 0, g: 0 }); c.s += s; c.g += gap * s; c.at = st.clock;
     let n = 0, q = 0; for (let j = Math.max(0, i - 4); j <= i; j++) if (st.cells[j]) { n++; q += st.cells[j].s; }   // ความเร็วเฉลี่ย 10 มม. ล่าสุด เท่าความยาวบ่อหลอม
     const r = c.r = weld({ ...st, gap: c.g / c.s, v: n * CELL / q * 60 });
+    r.w = Math.min(r.w, 20); r.h = Math.min(r.h, r.w * .45);   // หยุดค้างนาน เหล็กเหลวไหลออก ไม่ตั้งเป็นครีบ
     if (st.weave !== 'str') { r.w *= 1.35; r.h *= .78; }   // ส่าย: เนื้อเท่าเดิมแผ่กว้างขึ้น
     if (st.dirty && r.lit && !r.bad.includes('slag')) r.bad.push('slag');   // เชื่อมทับโดยไม่เคาะสแลก
   };
@@ -30,10 +31,17 @@ export function result(st) {
   C.forEach(r => r.bad.forEach(b => bad[b] = (bad[b] || 0) + 1));
   return { n, part: n / N / runs(st), score: grade(C), w: avg('w'), h: avg('h'), p: avg('p'), heat: avg('heat'), bad: Object.entries(bad).filter(([b, k]) => b === 'hole' || k > n * .08).sort((a, b) => b[1] - a[1]).map(([k, m]) => [k, Math.max(1, Math.round(m / n * 100))]) };
 }
-const HOW = 'จับลากไปตามแนวได้เลย';
+const WORK = ['rod', 'holder', 'arc', 'plate', 'joint', 'bead', 'pace', 'table', 'ruler'], HOW = 'กดค้างที่ชิ้นงานเพื่อเชื่อม';
+/** ปล่อยมือหรือเดินสุดแนว */
+function stop(st, n) {
+  if (st.mode !== 'hand') return;
+  const lit = st.cells.filter(c => c?.r.lit).length / N, hold = st.help === 'hold', chip = hold ? 'กดที่ชิ้นงานอีกครั้งเพื่อเคาะสแลก' : 'แตะค้อนเพื่อเคาะสแลก';
+  st.mode = 'idle'; st.arc = false; st.slag = lit ? 1 : 0;
+  st.msg = !lit ? st.msg : !full(st) ? `พักไว้ที่ ${Math.round(st.x / LEN * 100)}% ${hold ? 'กดค้าง' : 'จับลาก'}ต่อได้เลย` : lit < .85 ? `แนวขาด เชื่อมติดแค่ ${Math.round(lit * 100)}% ของแนวนี้ อาร์กดับหรือลวดติดกลางทาง` : st.pass < n - 1 ? `แนวที่ ${st.pass + 1} จาก ${n} เสร็จแล้ว ${chip}` : `เดินครบทุกแนวแล้ว ${chip}`;
+}
 export function tick(st, dt) {
-  const key = st.j + st.t; if (key !== st.key) { st.key = key; if (st.cmd !== 'auto') { wipe(st); st.mode = 'idle'; st.msg = `${JOB[st.j].name}: ${HOW} หรือกดเดินให้ดู`; } }
-  if (st.cmd === 'auto') { wipe(st); st.mode = 'auto'; st.msg = ''; } else if (st.cmd === 'new') { wipe(st); st.mode = 'idle'; st.msg = HOW; } else if (st.cmd === 'chip' && st.slag) { st.slag = 0; st.chip = st.clock; st.msg = full(st) && st.pass < runs(st) - 1 ? `แนวที่ ${st.pass + 1} สะอาดแล้ว ลากต่อเป็นแนวที่ ${st.pass + 2}` : 'เห็นแนวเชื่อมจริงแล้ว'; }
+  const key = st.j + st.t; if (key !== st.key) { st.key = key; if (st.cmd !== 'auto') { wipe(st); st.mode = 'idle'; st.msg = `${JOB[st.j].name}: ${HOW} หรือกดดูตัวอย่าง`; } }
+  if (st.cmd === 'auto') { wipe(st); st.mode = 'auto'; st.msg = ''; } else if (st.cmd === 'new') { wipe(st); st.mode = 'idle'; st.msg = HOW; } else if (st.cmd === 'chip' && st.slag) { st.slag = 0; st.chip = st.clock; st.msg = full(st) && st.pass < runs(st) - 1 ? `แนวที่ ${st.pass + 1} สะอาดแล้ว เชื่อมต่อแนวที่ ${st.pass + 2} ได้เลย` : 'เห็นแนวเชื่อมจริงแล้ว'; }
   st.cmd = '';
   if (!st.playing) return;
   st.clock += dt;
@@ -44,13 +52,14 @@ export function tick(st, dt) {
     if (!r.lit) { st.mode = 'idle'; st.msg = FAULT[r.bad[0]].join(' · '); return; }
     const x = Math.min(LEN, st.x + st.v / 60 * (n > 1 ? FAST.many : FAST.auto) * dt); lay(st, st.x, x, st.gap, (x - st.x) / st.v * 60); st.x = x;
   } else if (st.mode === 'hand') {
-    const g = st.help === 'on' ? st.gap : st.hg, x = clamp(st.x + (st.hx - st.x) * (1 - Math.exp(-dt * 14)), 0, LEN), q = st.a / mid(st.d); st.hg = g;
-    st.vel = mix(st.vel, Math.abs(x - st.x) / dt * 60 / FAST.hand, 1 - Math.exp(-dt * 5));
+    // hold: เดินเองตามความเร็วที่ตั้ง, on: ตามนิ้วแต่ไม่เร็วเกิน TOP มม./นาที, off: ตามนิ้วทุกอย่าง
+    const hold = st.help === 'hold', fast = hold ? FAST.hold : FAST.hand, g = st.help === 'off' ? st.hg : st.gap, q = st.a / mid(st.d), most = TOP / 60 * fast * dt, d = hold ? st.arc ? st.v / 60 * fast * dt : 0 : ((st.help === 'on' && st.hx > LEN * .92 ? LEN : st.hx) - st.x) * (1 - Math.exp(-dt * 14)), x = clamp(st.x + (st.help === 'on' ? clamp(d, -most, most) : d), 0, LEN); st.hg = g;
+    st.vel = mix(st.vel, Math.abs(x - st.x) / dt * 60 / fast, 1 - Math.exp(-dt * 5));
     if (g < .8 || q < .6 && g < 2) { if (st.arc || !st.msg) st.msg = 'ลวดติดชิ้นงาน ยกขึ้นอีกนิด'; st.arc = false; }
     else if (g > 2.6 * st.d) { if (st.arc) st.msg = 'อาร์กดับ กดหัวลงใกล้ชิ้นงาน'; st.arc = false; }
     else if (!st.arc && g < 1.6 * st.d) { st.arc = true; st.msg = ''; }
-    if (st.arc) { lay(st, st.x, x, g, dt * FAST.hand); st.pace = Math.min(LEN, st.pace + 150 / 60 * FAST.hand * dt); }
-    st.x = x;
+    if (st.arc) { lay(st, st.x, x, g, dt * fast); st.pace = Math.min(LEN, st.pace + 150 / 60 * FAST.hand * dt); }
+    st.x = x; if (st.help !== 'off' && x > LEN - .5) stop(st, runs(st));
   }
 }
 /** สภาพตัวอย่าง: เชื่อมมาแล้ว pass แนว แนวล่าสุดเดินถึง x มม. */
@@ -112,19 +121,20 @@ function build(root, st) {
   pick();
   return {
     settled: () => `${st.j}${st.t}${st.pass}${st.mode}${Math.round(st.x / 25)}`,
-    pick: id => id === 'tools' && st.slag ? { cmd: 'chip', playing: true } : null,   // แตะค้อนหรือแปรง = เคาะสแลก
-    drag: { grab: 24, through, can: id => ['rod', 'holder', 'arc'].includes(id),
+    pick: id => st.slag && (id === 'tools' || st.help === 'hold' && full(st) && WORK.includes(id)) ? { cmd: 'chip', playing: true } : null,   // แตะค้อน หรือแตะชิ้นงานเมื่อสุดแนว = เคาะสแลก
+    drag: { grab: 24, through, hold: () => st.help === 'hold', quick: id => WORK.indexOf(id) < 3, can: id => WORK.includes(id),   // จับตรงไหนของงานก็ได้
       start() {
-        if (st.mode === 'auto') wipe(st); else if (full(st)) st.pass < B.n - 1 ? next(st) : wipe(st); else if (st.slag) fresh(st);
-        st.mode = 'hand'; st.playing = true; st.msg = st.dirty ? 'ยังไม่ได้เคาะสแลก สแลกจะฝังอยู่ใต้แนวนี้' : ''; from = null; st.hx = st.x; if (st.x < 1) st.pace = 0; S.localToWorld(through.copy(here(st.pass, st.x / LEN).p)); return true;
+        if (st.mode === 'auto') wipe(st); else if (full(st)) { if (st.slag && st.help === 'hold') { st.cmd = 'chip'; st.playing = true; return false; } st.pass < B.n - 1 ? next(st) : wipe(st); }
+        st.slag = 0;   // หยุดกลางแนวแล้วจับใหม่ = เชื่อมต่อจากเดิม
+        st.mode = 'hand'; st.playing = true; st.msg = st.dirty ? 'ยังไม่ได้เคาะสแลก สแลกจะฝังอยู่ใต้แนวนี้' : ''; from = null; st.hx = st.x; st.pace = st.x; S.localToWorld(through.copy(here(st.pass, st.x / LEN).p)); return true;
       },
       // แยกการลากเป็นระยะตามแนวกับความสูง โดยเทียบทิศทั้งสองบนระนาบที่กล้องเห็น
       move(p, eye) {
-        from ??= { p: p.clone(), x: st.x }; const k = S.scale.x, side = v => v.addScaledVector(eye, -v.dot(eye)), a = side(flat(V3(1, 0, 0))), b = side(V3(0, 1, 0)), d = p.clone().sub(from.p), aa = a.dot(a), bb = b.dot(b), ab = a.dot(b), z = Math.max(aa * bb - ab * ab, .02);
+        if (st.help === 'hold') return; from ??= { p: p.clone(), x: st.x }; const k = S.scale.x, side = v => v.addScaledVector(eye, -v.dot(eye)), a = side(flat(V3(1, 0, 0))), b = side(V3(0, 1, 0)), d = p.clone().sub(from.p), aa = a.dot(a), bb = b.dot(b), ab = a.dot(b), z = Math.max(aa * bb - ab * ab, .02);
         st.hx = clamp(from.x + (d.dot(a) * bb - d.dot(b) * ab) / z / k / (B.J.span || LEN / 10) * LEN, 0, LEN);
         if (st.help !== 'on') { const m = side(flat(here(st.pass, st.hx / LEN).p.sub(here(st.pass, from.x / LEN).p)).multiplyScalar(k)); st.hg = clamp(3 + d.sub(m).dot(b) / Math.max(bb, .1) * 7, 0, 12); }
       },
-      end() { st.mode = 'idle'; st.arc = false; const n = st.cells.filter(c => c?.r.lit).length / N, more = st.pass < B.n - 1; st.slag = n > .05 ? 1 : 0; st.msg = full(st) && n > .05 && n < .85 ? `แนวขาด เชื่อมติดแค่ ${Math.round(n * 100)}% ของแนวนี้ อาร์กดับหรือลวดติดกลางทาง` : full(st) && n > .05 ? more ? `แนวที่ ${st.pass + 1} จาก ${B.n} เสร็จแล้ว เคาะสแลกก่อนลากแนวต่อไป` : 'เดินครบทุกแนวแล้ว กดเคาะสแลกเพื่อดูผล' : n > .05 ? 'ยังไม่สุดแนว จับลากต่อได้หลังเคาะสแลก หรือเริ่มแผ่นใหม่' : ''; }
+      end() { stop(st, B.n); }
     },
     update(dt) {
       t += st.playing ? dt : 0; const old = B; pick(); const { J, T, W, info } = B, Y = low(st.j, T);
@@ -147,21 +157,22 @@ function build(root, st) {
     }
   };
 }
-const auto = o => ({ ...G, ...o, cmd: 'auto', help: 'on' }), nf = v => v.toFixed(1);
+const auto = o => ({ ...G, ...o, cmd: 'auto' }), nf = v => v.toFixed(1);
 export default {
-  id: 'try', title: 'ลองเชื่อมเอง', en: 'Weld it yourself', hint: 'จับหัวเชื่อมลากไปทางขวา',
+  id: 'try', title: 'ลองเชื่อมเอง', en: 'Weld it yourself', hint: 'กดค้างที่ชิ้นงานเพื่อเชื่อม',
   view: { from: [1.2, 13, 14.5], at: [.6, 1.1, .3], size: [18.6, 11], turn: 70 }, build, tick, live_: {},
-  state: { ...demo({ ...G, j: 'surf' }, 3, 96), key: 'surf6', chip: -9, hx: 0, hg: 3, help: 'on', mode: 'auto', arc: true, slag: 0, vel: 150, pace: 0, wait: 0, cmd: '', msg: '' },
-  live: st => { const r = result(st); return st.arc ? `<b>${Math.round(st.vel / 5) * 5} มม./นาที</b><span>ระยะอาร์ก ${nf(st.hg)} มม.</span>` : st.mode === 'hand' && st.msg ? `<b>ไม่มีอาร์ก</b><span>${st.hg < 2 ? 'ยกลวดขึ้นอีกนิด' : 'กดหัวลงใกล้ชิ้นงาน'}</span>` : st.slag ? '<b>สแลกคลุมอยู่</b><span>แตะค้อนเพื่อเคาะ</span>' : r.n ? `<b>${r.part < .85 ? 'ยังไม่ครบ' : `ผ่าน ${r.score}%`}</b><span>${r.bad[0] ? FAULT[r.bad[0][0]][0] : r.part < .85 ? `เชื่อมแล้ว ${Math.round(r.part * 100)}% ของงาน` : 'แนวสม่ำเสมอ'}</span>` : `<b>พร้อมเชื่อม</b><span>ลากได้เลย</span>`; },
-  parts: [K('rod', 'ลวดเชื่อม', 'Electrode', 'จับลากได้ ยิ่งเดินยิ่งสั้นลง'), K('holder', 'คีมจับลวด', 'Electrode holder', 'จับลากได้เหมือนกัน', { at: [1.6, 0, 0] }), K('arc', 'อาร์ก', 'Arc', 'ระยะจากปลายลวดถึงชิ้นงาน คุมให้ใกล้เคียงขนาดลวด'), K('bead', 'แนวเชื่อม', 'Weld bead', 'แดงแล้วค่อยเย็นลง ขอบมีสีฟ้า ม่วง และทองจากความร้อน'), K('plate', 'ชิ้นงาน', 'Workpiece', 'แผ่นหรือท่อเหล็ก ขัดผิวข้างแนวให้เงาก่อนเชื่อม'), K('joint', 'รอยต่อ', 'Joint line', 'แนวที่ต้องเดินหัวเชื่อมตาม'), K('ruler', 'ไม้บรรทัด', 'Ruler', 'แนวยาว 150 มม.', { at: [3, .1, 2.7] }), K('earth', 'คีมสายดิน', 'Work clamp', 'หนีบแน่นก่อนเริ่มทุกครั้ง'), K('tools', 'ค้อนและแปรงลวด', 'Chipping hammer, wire brush', 'แตะเพื่อเคาะสแลก ต้องทำทุกแนวก่อนเชื่อมทับ', { at: [2.4, .5, .6] })],
-  overview: `<p class="lead">จับหัวเชื่อมในภาพแล้วลากไปทางขวา แนวเชื่อมจะเกิดตามมือ เดินเร็ว ช้า หรือหยุดค้าง ผลออกมาต่างกัน</p>
-  <h3>วิธีเล่น</h3><ol><li>ไปแท็บ <b>ปรับค่า</b> ตั้งกระแสให้พอดีกับขนาดลวด</li><li>เลือก <b>ชิ้นงานและรอยต่อ</b> แล้วลากลวดหรือคีมจับไปทางขวา</li><li>เดินให้ทันลูกศรเขียว จะได้ความเร็วราว 150 มม./นาที</li><li>แตะค้อนในภาพ หรือกด <b>เคาะสแลก</b> เพื่อดูแนวและคะแนน งานหลายแนวให้เคาะก่อนลากแนวต่อไปทุกครั้ง</li><li>คล่องแล้วเปลี่ยนเป็น <b>คุมเองทั้งหมด</b> ลากขึ้นลงเพื่อคุมระยะอาร์กด้วย</li></ol>
+  state: { ...demo({ ...G, j: 'surf' }, 3, 96), key: 'surf6', chip: -9, hx: 0, hg: 3, help: 'hold', mode: 'auto', arc: true, slag: 0, vel: 150, pace: 0, wait: 0, cmd: '', msg: '' },
+  live: st => { const r = result(st); return st.arc ? `<b>${Math.round(st.vel / 5) * 5} มม./นาที</b><span>ระยะอาร์ก ${nf(st.hg)} มม.</span>` : st.mode === 'hand' && st.msg ? `<b>ไม่มีอาร์ก</b><span>${st.hg < 2 ? 'ยกลวดขึ้นอีกนิด' : 'กดหัวลงใกล้ชิ้นงาน'}</span>` : st.slag ? full(st) ? `<b>สแลกคลุมอยู่</b><span>${st.help === 'hold' ? 'กดชิ้นงานเพื่อเคาะ' : 'แตะค้อนเพื่อเคาะ'}</span>` : `<b>พักที่ ${Math.round(st.x / LEN * 100)}%</b><span>${st.help === 'hold' ? 'กดค้าง' : 'ลาก'}ต่อได้เลย</span>` : full(st) && st.pass < runs(st) - 1 && r.part * runs(st) > (st.pass + 1) * .85 ? `<b>เสร็จ ${st.pass + 1} จาก ${runs(st)} แนว</b><span>${st.help === 'hold' ? 'กดค้าง' : 'ลาก'}ทำแนวต่อไป</span>`: r.n ? `<b>${r.part < .85 ? 'ยังไม่ครบ' : `ผ่าน ${r.score}%`}</b><span>${r.bad[0] ? FAULT[r.bad[0][0]][0] : r.part < .85 ? `เชื่อมแล้ว ${Math.round(r.part * 100)}% ของงาน` : 'แนวสม่ำเสมอ'}</span>` : `<b>พร้อมเชื่อม</b><span>${st.help === 'hold' ? 'กดค้างที่ชิ้นงาน' : 'ลากไปทางขวา'}</span>`; },
+  parts: [K('rod', 'ลวดเชื่อม', 'Electrode', 'ละลายเป็นเนื้อเชื่อม จึงสั้นลงเรื่อย ๆ'), K('holder', 'คีมจับลวด', 'Electrode holder', 'ฉนวนที่ด้ามกันไฟดูด ห้ามใช้ถ้าแตก', { at: [1.6, 0, 0] }), K('arc', 'อาร์ก', 'Arc', 'ระยะจากปลายลวดถึงชิ้นงาน คุมให้ใกล้เคียงขนาดลวด'), K('bead', 'แนวเชื่อม', 'Weld bead', 'แดงแล้วค่อยเย็นลง ขอบมีสีฟ้า ม่วง และทองจากความร้อน'), K('plate', 'ชิ้นงาน', 'Workpiece', 'แผ่นหรือท่อเหล็ก ขัดผิวข้างแนวให้เงาก่อนเชื่อม'), K('joint', 'รอยต่อ', 'Joint line', 'แนวที่ต้องเดินหัวเชื่อมตาม'), K('ruler', 'ไม้บรรทัด', 'Ruler', 'แนวยาว 150 มม.', { at: [3, .1, 2.7] }), K('earth', 'คีมสายดิน', 'Work clamp', 'หนีบแน่นก่อนเริ่มทุกครั้ง'), K('tools', 'ค้อนและแปรงลวด', 'Chipping hammer, wire brush', 'แตะเพื่อเคาะสแลก ต้องทำทุกแนวก่อนเชื่อมทับ', { at: [2.4, .5, .6] })],
+  overview: `<p class="lead">กดค้างที่ชิ้นงาน หัวเชื่อมจะเดินให้เอง ปล่อยมือเมื่อไรก็หยุด กดใหม่แล้วเชื่อมต่อจากจุดเดิม</p>
+  <h3>วิธีเล่น</h3><ol><li>ไปแท็บ <b>ปรับค่า</b> ตั้งกระแสให้พอดีกับขนาดลวด</li><li>เลือก <b>ชิ้นงานและรอยต่อ</b> แล้วกดค้างที่ชิ้นงานจนสุดแนว</li><li>กดที่ชิ้นงานอีกครั้งเพื่อเคาะสแลก แล้วดูแนวกับคะแนน งานหลายแนวให้กดค้างต่อเป็นแนวถัดไป</li></ol>
+  <h3>วิธีบังคับ 3 ระดับ</h3><table><tr><th>ระดับ</th><th>คุณทำ</th><th>เครื่องช่วย</th></tr><tr><td><b>กดค้าง</b></td><td>กดค้างและปล่อย</td><td>เดินตามความเร็วที่ตั้ง รักษาระยะอาร์ก</td></tr><tr><td><b>ลากเดินเอง</b></td><td>ลากไปทางขวาตามลูกศรสีเขียว</td><td>รักษาระยะอาร์ก ไม่ให้เดินเร็วเกิน ${TOP} มม./นาที</td></tr><tr><td><b>คุมเองทั้งหมด</b></td><td>ลากไปทางขวา และขยับขึ้นลงเพื่อคุมระยะอาร์ก</td><td>ไม่ช่วย</td></tr></table>
   <h3>ชิ้นงาน ${Object.keys(JOB).length} แบบ</h3><table><tr><th>แบบ</th><th>จำนวนแนว (6 มม.)</th><th>จุดสำคัญ</th></tr>${Object.values(JOB).map(o => `<tr><td><b>${o.name}</b></td><td>${o.n(.6)}</td><td>${o.say}</td></tr>`).join('')}</table>
   <h3>สี่ค่าที่ต้องคุม</h3><table><tr><th>ค่า</th><th>น้อยไป</th><th>มากไป</th></tr><tr><td>กระแส</td><td>แนวนูนแคบ ซึมตื้น</td><td>กัดขอบ สะเก็ด ทะลุ</td></tr><tr><td>ความเร็ว</td><td>แนวกองและเกย</td><td>แนวบาง ซึมตื้น</td></tr><tr><td>ระยะอาร์ก</td><td>ลวดติด</td><td>รูพรุน สะเก็ด</td></tr><tr><td>มุมเอียง</td><td>สแลกไหลนำหน้า</td><td>ซึมตื้น</td></tr></table>
   <h3>กระแสตัวอย่างของลวด E6013</h3><table><tr><th>ลวด</th><th>กระแส</th></tr>${Object.entries(RODS).sort((a, b) => a[0] - b[0]).map(([d, [a, b]]) => `<tr><td>${d} มม.</td><td>${a}–${b} A</td></tr>`).join('')}</table>
-  <p class="note">แบบจำลองนี้ย่อให้เห็นแนวโน้ม เวลาเร็วกว่าจริง 4 เท่าตอนลากเอง ตอนเดินให้ดูเร็ว 8 เท่า หรือ 18 เท่าเมื่อมีหลายแนว ใช้เตรียมตัวก่อนฝึกกับเครื่องจริงเท่านั้น ค่ากระแสจริงดูข้างกล่องลวดและถามครูช่างเชื่อม</p>`,
-  steps: [step('แนวที่ดี', 'ลวด 3.2 มม. กระแส 110 A ห่าง 3 มม. เดิน 150 มม./นาที แนวเรียบสม่ำเสมอ', auto({}), 'bead'), step('กระแสต่ำไป', '80 A เหล็กละลายไม่พอ แนวแคบนูน ซึมตื้น', auto({ a: 80 }), 'bead'), step('กระแสสูงไป', '155 A ขอบแนวถูกกัดเป็นร่อง สะเก็ดเต็มแผ่น', auto({ a: 155 }), 'plate'), step('เดินเร็วไป', '300 มม./นาที แนวบางและซึมไม่ถึง', auto({ v: 300 }), 'bead'), step('เดินช้าไป', '75 มม./นาที เนื้อเชื่อมกองนูนและเกยขอบ', auto({ v: 75 }), 'bead'), step('อาร์กยาวไป', 'ห่าง 6 มม. แก๊สคลุมไม่ทัน เกิดรูพรุน', auto({ gap: 6 }), 'arc'), step('ตาคุณแล้ว', 'จับหัวเชื่อมลากไปทางขวา เดินให้ทันลูกศรเขียว', { ...G, help: 'on', cmd: 'new' }, 'rod'), step('เชื่อมพอกห้าแนว', 'วางแนวชิดกัน ทับแนวเดิมหนึ่งในสาม ผิวจะเรียบเสมอกัน', auto({ j: 'surf' }), 'bead'), step('ร่องวีสามชั้น', 'ราก เติม แล้วปิดหน้า เคาะสแลกทุกชั้น', auto({ j: 'vee' }), 'joint'), step('ต่อตัวทีสามแนว', 'แนวแรกเข้ามุม แนวสองวางล่าง แนวสามวางบน', auto({ j: 'tee' }), 'bead'), step('ท่อกับแผ่น', 'เดินรอบโคนท่อครึ่งวง หมุนงาน แล้วเก็บอีกครึ่ง', auto({ j: 'flange' }), 'bead'), step('ท่อชนท่อ', 'ลวดชี้เข้าแกนท่อตลอดทาง มุมมือเปลี่ยนทุกช่วง', auto({ j: 'pipe' }), 'rod'), step('ส่ายลวด', 'ส่ายซ้ายขวาให้แนวกว้างขึ้น หยุดสั้น ๆ ที่ขอบ', auto({ j: 'wave', weave: 'zig' }), 'bead')],
-  controls: [{ type: 'seg', key: 'j', label: 'ชิ้นงานและรอยต่อ', options: Object.entries(JOB).map(([k, o]) => [k, o.name]) }, { type: 'seg', label: 'คำสั่ง', options: [['new', 'ชิ้นใหม่'], ['auto', 'เดินให้ดู'], ['chip', 'เคาะสแลก']], run: (st, v) => { st.cmd = v; st.playing = true; } }, { type: 'seg', key: 'help', label: 'ตอนลากเอง', options: [['on', 'ช่วยคุมระยะอาร์ก'], ['off', 'คุมเองทั้งหมด']] }, { type: 'seg', key: 'weave', label: 'ท่าเดินลวด', options: Object.entries(MOVE) }, { type: 'range', key: 'a', label: 'กระแส', min: 50, max: 200, step: 5, fmt: v => v + ' A' }, { type: 'seg', key: 'd', label: 'ขนาดลวด', options: [[2.6, '2.6 มม.'], [3.2, '3.2 มม.'], [4, '4.0 มม.']] }, { type: 'range', key: 'gap', label: 'ระยะอาร์ก', min: .5, max: 9, step: .5, fmt: v => nf(+v) + ' มม.' }, { type: 'range', key: 'v', label: 'ความเร็ว (ตอนเดินให้ดู)', min: 60, max: 320, step: 10, fmt: v => v + ' มม./นาที' }, { type: 'range', key: 'tilt', label: 'มุมเอียงลวด', min: -20, max: 50, step: 5, fmt: v => v < 0 ? `เอียงย้อน ${-v}°` : v + '°' }, { type: 'seg', key: 't', label: 'ความหนาแผ่น', options: [[3, '3 มม.'], [6, '6 มม.'], [10, '10 มม.']] }],
+  <p class="note">แบบจำลองนี้ย่อให้เห็นแนวโน้ม เวลาเร็วกว่าจริง 4 เท่าตอนลากเอง 6 เท่าตอนกดค้าง และ 8 เท่าตอนดูตัวอย่าง (18 เท่าเมื่อมีหลายแนว) ใช้เตรียมตัวก่อนฝึกกับเครื่องจริงเท่านั้น ค่ากระแสจริงดูข้างกล่องลวดและถามครูช่างเชื่อม</p>`,
+  steps: [step('แนวที่ดี', 'ลวด 3.2 มม. กระแส 110 A ห่าง 3 มม. เดิน 150 มม./นาที แนวเรียบสม่ำเสมอ', auto({}), 'bead'), step('กระแสต่ำไป', '80 A เหล็กละลายไม่พอ แนวแคบนูน ซึมตื้น', auto({ a: 80 }), 'bead'), step('กระแสสูงไป', '155 A ขอบแนวถูกกัดเป็นร่อง สะเก็ดเต็มแผ่น', auto({ a: 155 }), 'plate'), step('เดินเร็วไป', '300 มม./นาที แนวบางและซึมไม่ถึง', auto({ v: 300 }), 'bead'), step('เดินช้าไป', '75 มม./นาที เนื้อเชื่อมกองนูนและเกยขอบ', auto({ v: 75 }), 'bead'), step('อาร์กยาวไป', 'ห่าง 6 มม. แก๊สคลุมไม่ทัน เกิดรูพรุน', auto({ gap: 6 }), 'arc'), step('ตาคุณแล้ว', 'กดค้างที่ชิ้นงานจนสุดแนว แล้วกดอีกครั้งเพื่อเคาะสแลก', { ...G, help: 'hold', cmd: 'new' }, 'rod'), step('เชื่อมพอกห้าแนว', 'วางแนวชิดกัน ทับแนวเดิมหนึ่งในสาม ผิวจะเรียบเสมอกัน', auto({ j: 'surf' }), 'bead'), step('ร่องวีสามชั้น', 'ราก เติม แล้วปิดหน้า เคาะสแลกทุกชั้น', auto({ j: 'vee' }), 'joint'), step('ต่อตัวทีสามแนว', 'แนวแรกเข้ามุม แนวสองวางล่าง แนวสามวางบน', auto({ j: 'tee' }), 'bead'), step('ท่อกับแผ่น', 'เดินรอบโคนท่อครึ่งวง หมุนงาน แล้วเก็บอีกครึ่ง', auto({ j: 'flange' }), 'bead'), step('ท่อชนท่อ', 'ให้ลวดชี้เข้าหาแกนท่อเสมอ มุมมือจึงต้องเปลี่ยนตามความโค้ง', auto({ j: 'pipe' }), 'rod'), step('ส่ายลวด', 'ส่ายซ้ายขวาให้แนวกว้างขึ้น หยุดสั้น ๆ ที่ขอบ', auto({ j: 'wave', weave: 'zig' }), 'bead')],
+  controls: [{ type: 'seg', key: 'j', label: 'ชิ้นงานและรอยต่อ', options: Object.entries(JOB).map(([k, o]) => [k, o.name]) }, { type: 'seg', label: 'คำสั่ง', options: [['new', 'ชิ้นใหม่'], ['auto', 'ดูตัวอย่าง'], ['chip', 'เคาะสแลก']], run: (st, v) => { st.cmd = v; st.playing = true; } }, { type: 'seg', key: 'help', label: 'วิธีบังคับหัวเชื่อม', options: [['hold', 'กดค้าง (ง่าย)'], ['on', 'ลากเดินเอง'], ['off', 'คุมเองทั้งหมด']] }, { type: 'seg', key: 'weave', label: 'ท่าเดินลวด', options: Object.entries(MOVE) }, { type: 'range', key: 'a', label: 'กระแส', min: 50, max: 200, step: 5, fmt: v => v + ' A' }, { type: 'seg', key: 'd', label: 'ขนาดลวด', options: [[2.6, '2.6 มม.'], [3.2, '3.2 มม.'], [4, '4.0 มม.']] }, { type: 'range', key: 'gap', label: 'ระยะอาร์ก', min: .5, max: 9, step: .5, fmt: v => nf(+v) + ' มม.' }, { type: 'range', key: 'v', label: 'ความเร็วเดิน (กดค้างและดูตัวอย่าง)', min: 60, max: 320, step: 10, fmt: v => v + ' มม./นาที' }, { type: 'range', key: 'tilt', label: 'มุมเอียงลวด', min: -20, max: 50, step: 5, fmt: v => v < 0 ? `เอียงกลับทาง ${-v}°` : v + '°' }, { type: 'seg', key: 't', label: 'ความหนาแผ่น', options: [[3, '3 มม.'], [6, '6 มม.'], [10, '10 มม.']] }],
   readout: st => {
     const r = result(st), ran = r.n > 3, p = weld(st), z = ran ? r : p, bad = ran ? r.bad : p.bad.map(b => [b, 0]), [lo, hi] = RODS[st.d];
     return { big: ran ? [r.score + '%', `แนวที่ผ่าน เดินไป ${Math.round(r.part * 100)}%`] : [p.bad.length ? FAULT[p.bad[0]][0] : 'น่าจะดี', 'คาดจากค่าที่ตั้ง'], rows: [['แนวที่', `${Math.min(st.pass + 1, runs(st))} จาก ${runs(st)}`], ['กว้าง', nf(z.w) + ' มม.'], ['สูง', nf(z.h) + ' มม.'], ['ซึมลึก', nf(z.p) + ' มม.'], ['ความร้อนต่อระยะ', z.heat.toFixed(2) + ' kJ/มม.'], ['กระแสตัวอย่างของลวดนี้', `${lo}–${hi} A`]], note: st.msg && st.mode !== 'auto' ? `<b>${st.msg}</b>` : bad.length ? bad.slice(0, 3).map(([k, n]) => `<b>${FAULT[k][0]}</b>${n ? ` ${n}%` : ''} ${FAULT[k][1]}`).join('<br>') : `<b>${JOB[st.j].name}</b> ${JOB[st.j].say}`, warn: bad.length > 0 };

@@ -9,7 +9,7 @@ export const CASE = {
   flip: ['LED กลับขั้ว', [[4, 'c'], [9, 'c']], [[10, 'd'], [9, 'd']], [10, 'b']], gap: ['ข้ามร่องกลาง', [[4, 'c'], [9, 'c']], [[9, 'g'], [10, 'g']], [10, 'i']]
 };
 /** ไล่ตามรู: + → R → LED → − */
-export function check(k) { const [, r, l, g] = CASE[k], a = net(...r[1]), A = net(...l[0]), C = net(...l[1]), G = net(...g), i = (5 - 2) / 220; if (A === C) return { on: false, i: a === G ? 5 / 220 : 0, why: 'ขา LED ทั้งสองอยู่ช่องที่ต่อถึงกัน กระแสผ่านแผ่นโลหะข้างใน ไม่ผ่าน LED' }; if (a === C && A === G) return { on: false, i: 0, why: 'LED กลับขั้ว ขายาวต้องอยู่ฝั่งบวก' }; if (a !== A) return { on: false, i: 0, why: `ตัวต้านทานออกที่ ${r[1].join('')} แต่ LED เริ่มที่ ${l[0].join('')} ช่องไม่ต่อถึงกัน` }; return { on: C === G, i: C === G ? i : 0, why: 'ไล่ได้ครบวง แถวบวก ตัวต้านทาน LED แถวลบ' }; }
+export function check(k) { const [, r, l, g] = CASE[k], a = net(...r[1]), A = net(...l[0]), C = net(...l[1]), G = net(...g), i = (5 - 2) / 220; if (A === C) return { on: false, i: a === G ? 5 / 220 : 0, why: 'ขา LED ทั้งสองอยู่ช่องที่ต่อถึงกัน กระแสผ่านแผ่นโลหะข้างใน ไม่ผ่าน LED' }; if (a === C && A === G) return { on: false, i: 0, why: 'LED กลับขั้ว ขายาวต้องอยู่ฝั่งบวก' }; if (a !== A) return { on: false, i: 0, why: `ตัวต้านทานออกที่ ${r[1].join('')} แต่ LED เริ่มที่ ${l[0].join('')} ช่องไม่ต่อถึงกัน` }; return { on: C === G, i: C === G ? i : 0, why: 'ไล่ได้ครบวงจร แถวบวก ตัวต้านทาน LED แถวลบ' }; }
 
 function build(root, st) {
   pins(root, { rail: [-2.5, TOP, 3.1], column: [4.6, TOP, 1.4], gap: [2.6, TOP, 0], resistor: [-1.3, 1.9, 1.3], led: [.4, 3, 1], wires: [-3.7, 2.4, 2.4], supply: [-6.6, 1.6, 0] }); const h = breadboard(root, { cols: 24, x: 0 });

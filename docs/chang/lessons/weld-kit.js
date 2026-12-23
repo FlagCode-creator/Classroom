@@ -37,7 +37,7 @@ export const grade = cells => { const c = cells.filter(Boolean); return c.length
 export const M = { steel: () => mat(0x8d96a1, 'brushed'), mill: () => mat(0x8b98a6, 'brushed'), cut: () => mat(0xb4bdc7, 'cut'), bead: () => mat(0xaab2ba, 'steel'), slag: () => mat(0x3d3633, 'cast'), flux: () => mat(0xa99a86, 'paper'), leather: () => mat(0xb8803f, 'rubber'), brass: () => mat(0xd6a748, 'steel') };
 /** กรอบอ้างอิงบนเส้นทาง: p จุด t ทิศเดิน n ทิศออกจากผิว b = t × n (ด้านหน้า) */
 export const frameOf = ({ p, t, n }) => { const V = a => new THREE.Vector3(...a), T = V(t).normalize(), N = V(n).normalize(); return { p: V(p), t: T, n: N, b: new THREE.Vector3().crossVectors(T, N) }; };
-/** เกล็ดแนวเชื่อม: เดินตรงเป็นพระจันทร์เสี้ยว ส่ายซิกแซกเป็นคลื่นเฉียง ส่ายวงเดือนโค้งลึก */
+/** เกล็ดแนวเชื่อม: เดินตรงเป็นพระจันทร์เสี้ยว ส่ายซิกแซ็กเป็นคลื่นเฉียง ส่ายวงเดือนโค้งลึก */
 export const WEAVE = { str: v => v * v * 1.1, zig: v => 1.5 * Math.abs(((v + 1) % 2) - 1) * Math.sign(v || 1), moon: v => v * v * 2.3 };
 /** ผิวแนวเชื่อมตามแกน x กึ่งกลางที่จุดกำเนิด หรือตาม path(0–1) → { p, t, n }
     set(f, hot, weave) f(0–1) → [กว้าง, สูง, ฐาน] hot(0–1) → ความร้อนแดง 0–1; ปลายทั้งสองปิดทึบเมื่อใช้ path */

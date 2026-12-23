@@ -21,7 +21,7 @@ export default {
   tick(st, dt) { if (st.heat < 1) { const t = melt(st.i, st.n); if (isFinite(t)) st.heat += dt / Math.max(.25, Math.min(t, 6)); if (st.heat >= 1) { st.heat = 1; st.flash = 1; } } else st.flash = Math.max(0, st.flash - dt * 1.6); },
   live: st => `<b>${st.heat >= 1 ? 'ฟิวส์ขาด' : amp(+st.i)}</b><span>พิกัด ${st.n} A หลอมใน ${secs(melt(st.i, st.n))}</span>`,
   parts: [K('source', 'แหล่งจ่ายกระแส', 'Source', 'ปรับกระแสทดลอง'), K('glass', 'หลอดแก้ว', 'Glass tube', 'มองเห็นไส้ขาดได้ เขม่าดำแปลว่าช็อตแรง'), K('element', 'ไส้ฟิวส์', 'Fuse element', 'โลหะหลอมง่าย เล็กกว่าสายในวงจร'), K('cap', 'ฝาโลหะ', 'End cap', 'พิมพ์พิกัดแอมป์และโวลต์'), K('holder', 'ขาจับ', 'Fuse holder', 'หลวมแล้วร้อน ฟิวส์ขาดเองได้'), K('blade', 'ฟิวส์เสียบแบบรถยนต์', 'Blade fuse', 'แต่ละสีบอกพิกัด'), K('screen', 'กราฟเวลา', 'Time-current curve', 'กระแสยิ่งมาก ขาดยิ่งเร็ว')],
-  overview: `<p class="lead">ฟิวส์คือจุดอ่อนที่ตั้งใจทำไว้ ให้มันขาดแทนสายไฟทั้งเส้น</p><div data-live="schematic"></div>
+  overview: `<p class="lead">ฟิวส์ทำไว้ให้ขาดก่อนสายไฟทั้งเส้น</p><div data-live="schematic"></div>
   <h3>เลือกพิกัด</h3><p>มากกว่ากระแสใช้งานราว 1.25 เท่า แต่ไม่เกินที่สายทนได้</p><p>โหลด 8 A เลือก 10 A กับสายที่ทนมากกว่า 10 A</p>
   <h3>ขาดเร็วและขาดช้า</h3><p><b>F</b> ขาดเร็ว ใช้กับวงจรอิเล็กทรอนิกส์</p><p><b>T</b> ขาดช้า ใช้กับมอเตอร์และหม้อแปลงที่กระแสตอนสตาร์ตสูง</p>
   <h3>ขาดแล้วทำอย่างไร</h3><ol><li>ปิดไฟ ถอดปลั๊ก</li><li>หาสาเหตุก่อน</li><li>ใส่พิกัดเดิม ชนิดเดิม แรงดันไม่ต่ำกว่าเดิม</li></ol>

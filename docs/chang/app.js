@@ -332,7 +332,9 @@ function tapToPick(el) {
   const aim = (x, y) => { const r = el.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), cam); };
   const partAt = (x, y) => { aim(x, y); const h = ray.intersectObject(ui.B.root, true).find(h => h.object.isMesh && seen(h.object) && partOf(h.object)); return h && partOf(h.object); };
   const plane = new THREE.Plane(), hand = new THREE.Vector3();
-  const free = () => { held = null; orbit.enabled = true; el.style.cursor = ''; };
+  const free = () => { clearTimeout(held?.wait); held = null; orbit.enabled = true; el.style.cursor = ''; ui.stage?.classList.remove('busy'); };
+  const begin = () => { if (!held.D.start(held.id)) { held.no = true; sync(); return false; } held.on = true; el.style.cursor = 'grabbing'; ui.stage.classList.toggle('busy', !!held.D.hold); return true; };
+  el.oncontextmenu = e => e.preventDefault();   // กดค้างบนมือถือไม่ให้เมนูเด้ง
   el.onpointerdown = e => {
     if (held) return;
     p0 = [e.clientX, e.clientY];
@@ -341,15 +343,15 @@ function tapToPick(el) {
     const near = D.grab ?? (e.pointerType === 'touch' ? 14 : 0);   // grab: ระยะพลาดที่ยอมให้ เป็นพิกเซล
     for (const [x, y] of near ? [[0, 0], [0, -.5], [.5, 0], [-.5, 0], [0, .5], [0, -1], [1, 0], [-1, 0], [0, 1]] : [[0, 0]]) {
       const id = partAt(p0[0] + x * near, p0[1] + y * near);
-      if (id && D.can(id)) { held = { id, D, pid: e.pointerId }; orbit.enabled = false; $('.hint').style.opacity = 0; break; }
+      if (id && D.can(id)) { held = { id, D, pid: e.pointerId }; if (D.hold?.()) held.wait = setTimeout(() => held && !held.on && !held.no && begin(), 200); /* hold: กดค้างแล้วเริ่มเลยโดยไม่ต้องลาก */ orbit.enabled = false; $('.hint').style.opacity = 0; break; }
     }
   };
   el.onpointermove = e => {
     if (!held || held.no || e.pointerId !== held.pid) return;
     if (!held.on) {
       if (Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) <= 6) return;
-      if (!held.D.start(held.id)) { held.no = true; return sync(); }
-      held.on = true; el.style.cursor = 'grabbing';
+      if (held.wait && !held.D.quick(held.id)) return free();   // ปัดเร็วบนชิ้นงาน = หมุนกล้อง กดค้าง = เริ่มทำงาน
+      clearTimeout(held.wait); if (!begin()) return;
     }
     aim(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0));   // ยกชิ้นให้พ้นปลายนิ้ว
     plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(hand), held.D.through);
@@ -364,6 +366,7 @@ function tapToPick(el) {
       h.D.end(p => { const [a, b] = px(p); return Math.hypot(a - x, b - y) / reach; });
       return sync();
     }
+    if (h?.no) return;
     if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 6) return;
     const id = partAt(e.clientX, e.clientY), set = id && ui.B.m.pick?.(id);
     if (set) { Object.assign(ui.st, set); sync(); } else if (ui.L.parts.some(p => p.id === id)) pick(id, true);
