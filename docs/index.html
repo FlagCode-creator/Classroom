@@ -232,6 +232,27 @@ a.scard:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 18px
 .reader img{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 44px -28px rgba(0,0,0,.4)}
 .reader figcaption{text-align:center;color:var(--mute);font-size:13px;margin-top:8px}
 .steps{width:100%;max-width:880px;display:flex;justify-content:space-between;gap:12px}
+.rh{font-size:clamp(20px,2.4vw,26px);margin:36px 0 14px}
+.rh:first-child{margin-top:0}
+.rh+.pick{margin-top:-8px}
+.scard .has{color:var(--ci);font-weight:600}
+.ublock+.ublock{margin-top:34px;padding-top:30px;border-top:2px dashed var(--cl)}
+.ublock .unit{margin-top:0}
+.rst{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute);margin:18px 0 10px}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+.rs{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;min-height:60px;padding:9px 14px 9px 10px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);text-decoration:none;transition:border-color .2s,background .2s}
+.rs:hover{border-color:var(--c);background:var(--ct)}
+.rs i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--ct);color:var(--ci)}
+.rs i svg{width:20px;height:20px}
+.rs b{display:block;font-weight:600;font-size:15px;line-height:1.4}
+.rs small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.rs.own{background:var(--ct);border-color:var(--cl)}
+.rs.own i{background:color-mix(in srgb,var(--c) 80%,#000);color:#fff}
+.related{width:100%;max-width:880px;padding:22px;border-radius:22px;background:var(--card);border:2px solid var(--cl);scroll-margin-top:90px}
+.related h2{font-size:22px}
+.related>p{color:var(--mute);margin:2px 0 16px;font-size:15px}
+.tores{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;color:var(--ci)}
+.num.intro svg{margin:auto}
 .btn.dl{color:#fff;border-color:transparent;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 82%,#000),color-mix(in srgb,var(--c) 58%,#000));box-shadow:0 12px 22px -12px var(--c)}
 .btn.dl small{font-weight:500;opacity:.85}
 
@@ -306,6 +327,8 @@ footer b{font-family:var(--head);font-weight:500;font-size:17px;color:#fff;displ
 
 <main id="app"></main>
 <script src="sheets.js"></script>
+<script src="media.js"></script>
+<script src="links.js"></script>
 <script src="config.js"></script>
 
 <footer>
@@ -322,30 +345,33 @@ footer b{font-family:var(--head);font-weight:500;font-size:17px;color:#fff;displ
 /* ===== ข้อมูลเว็บ: แก้ไขส่วนนี้เพื่ออัปเดตเนื้อหา =====
    exam  = ลิงก์ Google Form ข้อสอบของวิชา
    ปล่อยว่าง '' ไว้ หน้าเว็บจะขึ้นว่า "เร็ว ๆ นี้" ให้อัตโนมัติ
-   ใบงานมาจากไฟล์ในเครื่อง: รัน build\build_sheets.py แล้วได้ sheets.js + โฟลเดอร์ sheets\ */
+   ใบงานมาจากไฟล์ในเครื่อง: รัน build\build_sheets.py แล้วได้ sheets.js + โฟลเดอร์ sheets\
+   สไลด์และหนังสือเรียน: รัน build\build_media.py แล้วได้ media.js + โฟลเดอร์ media\
+   คลิปและเว็บไซต์ของแต่ละหน่วย: แก้ใน links.js */
 const TERM = 'ภาคเรียนที่ 2 ปีการศึกษา 2569';
 const TIMETABLE = 'https://drive.google.com/file/d/1GSF2ftm-37mP7bAzg4qLz6uPqaYyIk0E/view';
 
 const COURSES = [
  {code:'20000-1401', name:'คณิตศาสตร์พื้นฐานอาชีพ', level:'ปวช.', groups:'ปวช.1 ช่างเชื่อมโลหะ 69', hrs:36, exam:'',
   units:['อัตราส่วน','สัดส่วน','ร้อยละ','การแปรผัน','สมการเชิงเส้นตัวแปรเดียว','ระบบสมการเชิงเส้นสองตัวแปร','สถิติเบื้องต้น','การแจกแจงความถี่ของข้อมูล','การวัดแนวโน้มเข้าสู่ส่วนกลาง','การวัดตำแหน่งของข้อมูล','การวัดการกระจายของข้อมูล']},
- {code:'20000-1302', name:'วิทยาศาสตร์เพื่ออาชีพอุตสาหกรรม', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.2 สารสนเทศ 68', hrs:54, exam:'', units:[]},
- {code:'20000-1402', name:'คณิตศาสตร์อุตสาหกรรม', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.3 ช่างยนต์ 67', hrs:36, exam:'', units:[]},
+ {code:'20000-1302', name:'วิทยาศาสตร์เพื่ออาชีพอุตสาหกรรม', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.2 สารสนเทศ 68', hrs:54, exam:'',
+  units:['การวัดและปริมาณเวกเตอร์','แรง การรวมแรง และการแยกแรง','สมดุลแรงและโมเมนต์','การเคลื่อนที่','งานและพลังงาน','คลื่นและสมบัติของคลื่น','คลื่นแม่เหล็กไฟฟ้า','พลังงานสีเขียว']},
+ {code:'20000-1402', name:'คณิตศาสตร์อุตสาหกรรม', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.3 ช่างยนต์ 67', hrs:36, exam:'',
+  units:['มุมและการวัดมุม','อัตราส่วนตรีโกณมิติ','ตรีโกณมิติของวงกลมหนึ่งหน่วย','กฎของไซน์และกฎของโคไซน์','เมทริกซ์','ดีเทอร์มิแนนต์']},
  {code:'20001-1003', name:'ธุรกิจเบื้องต้น', level:'ปวช.', groups:'ปวช.2 ช่างยนต์ 68, ปวช.2 สารสนเทศ 68', hrs:54, exam:'',
   units:['ความรู้พื้นฐานทางธุรกิจ','รูปแบบของธุรกิจ','จรรยาบรรณและคุณสมบัติของผู้ประกอบธุรกิจ','ระบบการแลกเปลี่ยน','แหล่งเงินทุน','สถาบันที่สนับสนุนการดำเนินงานธุรกิจ','การวางแผนจัดการธุรกิจ','การใช้เทคโนโลยีประกอบธุรกิจ']},
  {code:'30000-1407', name:'คณิตศาสตร์อุตสาหกรรม', level:'ปวส.', groups:'ปวส.1 ไฟฟ้า สาย ม.6', hrs:45, exam:'',
   units:['ระยะระหว่างจุด จุดกึ่งกลาง และความชันของเส้นตรง','สมการเส้นตรง','วงกลม','พาราโบลา','วงรี','ไฮเพอร์โบลา','ฟังก์ชันพีชคณิต','ฟังก์ชันเอกซ์โพเนนเชียลและฟังก์ชันลอการิทึม','ฟังก์ชันตรีโกณมิติ']},
- {code:'30000-1401', name:'คณิตศาสตร์และสถิติเพื่องานอาชีพ', level:'ปวส.', groups:'ส.1 แอนิเมชัน 69 สายตรง, ส.1 แอนิเมชัน 69 ม.6', hrs:45, exam:'', units:[]},
- {code:'30000-1301', name:'วิทยาศาสตร์งานอาชีพธุรกิจและบริการ', level:'ปวส.', groups:'ส.2 แอนิเมชัน 68 ม.6', hrs:60, exam:'', units:[]},
+ {code:'30000-1401', name:'คณิตศาสตร์และสถิติเพื่องานอาชีพ', level:'ปวส.', groups:'ส.1 แอนิเมชัน 69 สายตรง, ส.1 แอนิเมชัน 69 ม.6', hrs:45, exam:'',
+  units:['ความรู้เบื้องต้นเกี่ยวกับสถิติ','การวัดแนวโน้มเข้าสู่ส่วนกลาง','การวัดการกระจาย','ค่ามาตรฐาน','ตรรกศาสตร์','รูปแบบของประพจน์','การอ้างเหตุผลและตัวบ่งปริมาณ','กำหนดการเชิงเส้น']},
+ {code:'30000-1301', name:'วิทยาศาสตร์งานอาชีพธุรกิจและบริการ', level:'ปวส.', groups:'ส.2 แอนิเมชัน 68 ม.6', hrs:60, exam:'',
+  units:['เครื่องใช้ไฟฟ้า','ปฏิกิริยาเคมี','สารสังเคราะห์และผลิตภัณฑ์','พลังงานเพื่อการขนส่ง','การอนุรักษ์พลังงานและการจัดการของเสีย','เทคโนโลยีบรรจุภัณฑ์และการจัดการผลิตภัณฑ์']},
  {code:'30000-1315', name:'การวิจัยเบื้องต้นเพื่องานอาชีพ', level:'ปวส.', groups:'ส.1 เทคอุตฯ 69 สายตรง, ส.1 เทคอุตฯ 69 ม.6', hrs:60, exam:'',
   units:['ความรู้พื้นฐานเกี่ยวกับการวิจัย','การกำหนดปัญหาของการวิจัย','ระเบียบวิธีวิจัย','สมมติฐานการวิจัย','ตัวแปรของการวิจัย','ประชากรและกลุ่มตัวอย่าง','เครื่องมือวิจัย','การเก็บรวบรวมข้อมูล','การเขียนเค้าโครงของการวิจัย','การวิเคราะห์ข้อมูล','การเขียนรายงานการวิจัย']}
 ];
 
-const RESOURCES = [
- {name:'DLTV', note:'มูลนิธิการศึกษาทางไกลผ่านดาวเทียม', url:'https://dltv.ac.th/DLTV4'},
- {name:'OBEC Content Center', note:'คลังสื่อการเรียนรู้ สพฐ.', url:'https://contentcenter.obec.go.th/'},
- {name:'รวมใบงาน ใบความรู้ สื่อการสอน', note:'kruachieve.com', url:'https://www.kruachieve.com/'}
-];
+/* ใบงานที่เลขไม่ตรงกับหน่วย: เลขใบงาน → หน่วย */
+const SHEET_UNIT = {'30000-1401': {1:1, 2:2, 3:2, 5:3}};
 
 /* ผลงาน / รูปกิจกรรม: เพิ่มเป็น {title:'ชื่อผลงาน', by:'ชื่อนักเรียน / กลุ่ม', url:'ลิงก์ Google Drive'} */
 const WORKS = [];
@@ -357,7 +383,7 @@ const ACTIVITIES = [];
 const PAL = ['#ea7a0c','#e11d48','#7c3aed','#0d9488','#2563eb','#db2777','#16a34a','#0891b2'];
 COURSES.forEach((c, i) => c.c = PAL[i % PAL.length]);
 
-const SHEETS = window.SHEETS || {};
+const SHEETS = window.SHEETS || {}, MEDIA = window.MEDIA || {}, LINKS = window.LINKS || {}, SITES = window.SITES || [];
 const nSheets = list => list.filter(w => w.id !== '0').length;
 const totalSheets = Object.values(SHEETS).reduce((s, l) => s + nSheets(l), 0);
 const I = {
@@ -376,6 +402,10 @@ const I = {
  chart:'<path d="M3 3v18h18M8 16v-5M13 16V8M18 16v-9"/>',
  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
  star:'<path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z"/>',
+ play:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',
+ slide:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M7 8h6M7 12h10"/>',
+ flask:'<path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9"/>',
+ cube:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',
  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>'
 };
 const svg = (k, w) => `<svg viewBox="0 0 24 24" ${w?`width="${w}" height="${w}"`:''} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
@@ -388,23 +418,23 @@ const wave = up => `<svg class="wave${up?' up':''}" viewBox="0 0 1440 60" preser
 const PAGES = [
  {id:'home', c:'#e11d48', label:'หน้าแรก'},
  {id:'courses', c:'#ea7a0c', img:'courses', label:'โครงสร้างรายวิชา', note:'หน่วยการเรียนรู้และกลุ่มเรียนของทุกวิชา'},
- {id:'sheets', c:'#7c3aed', img:'sheets', label:'ใบงาน', note:'ใบงานทุกวิชา เปิดอ่านในเว็บได้ทันที'},
+ {id:'sheets', c:'#7c3aed', img:'sheets', label:'ใบงาน', note:'ใบงาน สไลด์ หนังสือเรียน และแหล่งเรียนรู้ทุกหน่วย'},
  {id:'exams', c:'#e11d48', img:'exams', label:'ข้อสอบ', note:'แบบทดสอบออนไลน์ผ่าน Google Form'},
  {id:'works', c:'#2563eb', img:'works', label:'ผลงานนักเรียน', note:'ชิ้นงานและโครงงานของนักเรียน'},
  {id:'innovation', c:'#d97706', label:'ผลงานนวัตกรรม', note:'นวัตกรรมและสื่อการสอนของครู'},
  {id:'activities', c:'#0d9488', img:'activities', label:'รูปกิจกรรม', note:'ภาพบรรยากาศการเรียนและกิจกรรม'},
- {id:'resources', c:'#0891b2', img:'resources', label:'แหล่งเรียนรู้', note:'DLTV, OBEC Content Center และอื่น ๆ'},
+ {id:'resources', c:'#0891b2', img:'resources', label:'แหล่งเรียนรู้', note:'คลิปสอน การทดลองจำลอง และเว็บไซต์ที่เชื่อถือได้'},
  {id:'me', c:'#15803d', img:'exams', label:'คะแนนของฉัน', note:'คะแนน การส่งงาน และใบงานที่ยังค้าง', hidden:true}
 ];
 
 const MENU = [
  {href:'chang/', img:'chang', label:'ห้องช่าง 3 มิติ', note:'ช่างยนต์ ช่างไฟฟ้า ช่างคอม หมุนดูและลองปรับได้', c:'#b3241c'},
  {href:'#courses', img:'courses', label:'โครงสร้างรายวิชา', note:'หน่วยการเรียนรู้และกลุ่มเรียนของทุกวิชา', c:'#ea7a0c'},
- {href:'#sheets', img:'sheets', label:'ใบงาน', note:'ใบงานทุกวิชา เปิดอ่านในเว็บได้ทันที', c:'#7c3aed'},
+ {href:'#sheets', img:'sheets', label:'ใบงาน', note:'ใบงาน สไลด์ หนังสือเรียน และแหล่งเรียนรู้ทุกหน่วย', c:'#7c3aed'},
  {href:'#activities', img:'activities', label:'รูปกิจกรรม', note:'ภาพบรรยากาศการเรียนและกิจกรรม', c:'#0d9488'},
  {href:'#exams', img:'exams', label:'ข้อสอบ', note:'แบบทดสอบออนไลน์ผ่าน Google Form', c:'#e11d48'},
  {href:'#works', img:'works', label:'ผลงานนักเรียน', note:'ชิ้นงานและโครงงานของนักเรียน', c:'#2563eb'},
- {href:'#resources', img:'resources', label:'แหล่งเรียนรู้', note:'รวมเว็บไซต์ความรู้ที่ครูแนะนำ', c:'#0891b2'},
+ {href:'#resources', img:'resources', label:'แหล่งเรียนรู้', note:'คลิปสอน การทดลองจำลอง และเว็บที่ครูแนะนำ', c:'#0891b2'},
  {href:'https://dltv.ac.th/DLTV4', img:'dltv', label:'DLTV', note:'มูลนิธิการศึกษาทางไกลผ่านดาวเทียม', c:'#ca8a04'},
  {href:'https://contentcenter.obec.go.th/', img:'obec', label:'OBEC Content Center', note:'คลังสื่อการเรียนรู้ สพฐ.', c:'#16a34a'}
 ];
@@ -490,25 +520,25 @@ const views = {
      <div><strong>กลุ่มเรียน</strong>${esc(c.groups)}</div>
      <div><strong>เวลาเรียน</strong>${c.hrs} ชั่วโมง/ภาคเรียน</div>
      <div><strong>จำนวนหน่วย</strong>${c.units.length || '–'} หน่วย</div>
-     ${SHEETS[c.code] ? `<a class="btn" style="--c:${c.c}" href="#sheets-${c.code}">${svg('file')}ใบงาน ${nSheets(SHEETS[c.code])} ใบ</a>` : ''}
+     <a class="btn" style="--c:${c.c}" href="#sheets-${c.code}">${svg('file')}${SHEETS[c.code] ? 'ใบงานและแหล่งเรียนรู้' : 'แหล่งเรียนรู้'}</a>
     </div>
    </div>
   </details>`).join('')),
 
- sheets: () => page('sheets', `<p class="pick">เลือกรายวิชา แล้วเปิดใบงานที่ต้องการ</p><div class="scards">${[...COURSES].sort((a, b) => !!SHEETS[b.code] - !!SHEETS[a.code]).map(c => {
-   const list = SHEETS[c.code] || [];
-   const inner = `<span class="code">${esc(c.code)} · ${c.level}</span><b>${esc(c.name)}</b><small>${esc(c.groups)}</small>`;
-   return list.length
-     ? `<a class="scard" style="--c:${c.c}" href="#sheets-${c.code}">${inner}<span class="n"><em>${nSheets(list)}</em>ใบงาน</span></a>`
-     : `<div class="scard off" style="--c:${c.c}">${inner}<span class="n">เร็ว ๆ นี้</span></div>`;
+ sheets: () => page('sheets', `<p class="pick">เลือกรายวิชา แล้วเปิดใบงาน สไลด์ หรือแหล่งเรียนรู้ของแต่ละหน่วย</p><div class="scards">${[...COURSES].sort((a, b) => !!SHEETS[b.code] - !!SHEETS[a.code]).map(c => {
+   const list = SHEETS[c.code] || [], own = MEDIA[c.code] || [];
+   const has = [own.some(m => m.kind === 'book') && 'หนังสือเรียน', own.some(m => m.kind === 'slide') && 'สไลด์ครู', `แหล่งเรียนรู้ ${countLinks(c.code)} รายการ`].filter(Boolean).join(' · ');
+   return `<a class="scard" style="--c:${c.c}" href="#sheets-${c.code}"><span class="code">${esc(c.code)} · ${c.level}</span><b>${esc(c.name)}</b><small>${esc(c.groups)}</small><small class="has">${has}</small><span class="n">${list.length ? `<em>${nSheets(list)}</em>ใบงาน` : `<em>${c.units.length}</em>หน่วย`}</span></a>`;
  }).join('')}</div>`),
  exams: () => page('exams', `<div class="links">${COURSES.map(c => linkCard(c, c.exam, 'เริ่มทำข้อสอบ')).join('')}</div>`),
  works: () => page('works', gallery(WORKS)),
  innovation: () => page('innovation', gallery(INNOVATION)),
  activities: () => page('activities', gallery(ACTIVITIES)),
  me: () => meView(),
- resources: () => page('resources', `<div class="links">${RESOURCES.map((r, i) => `
-  <a class="lk" style="--c:${PAL[(i * 3 + 7) % PAL.length]}" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="ico">${svg('globe')}</span><span><b>${esc(r.name)}</b><small>${esc(r.note)}</small></span><span class="tag">${svg('out',16)}</span></a>`).join('')}</div>`)
+ resources: () => page('resources', `<h2 class="rh">ตามรายวิชา</h2><p class="pick">คลิปและเว็บไซต์ที่คัดไว้ตรงกับทุกหน่วยการเรียนรู้</p><div class="links">${COURSES.map(c => `
+  <a class="lk" style="--c:${c.c}" href="#sheets-${c.code}"><span class="ico">${svg('book')}</span><span><b>${esc(c.name)}</b><small>${esc(c.code)} · ${c.level}</small></span><span class="tag">${countLinks(c.code)} รายการ</span></a>`).join('')}</div>` +
+  SITES.map(([group, list], g) => `<h2 class="rh">${esc(group)}</h2><div class="links">${list.map(([name, note, url]) => `
+  <a class="lk" style="--c:${PAL[(g * 3 + 7) % PAL.length]}" href="${esc(url)}" target="_blank" rel="noopener"><span class="ico">${svg('globe')}</span><span><b>${esc(name)}</b><small>${esc(note)}</small></span><span class="tag">${svg('out',16)}</span></a>`).join('')}</div>`).join(''))
 };
 
 const titleDeco = [['50%','12%',18,'var(--c)',0],['96%','84%',12,'#f59e0b',-3],['1%','28%',10,'#ec4899',-5]].map(spark).join('');
@@ -538,43 +568,64 @@ function sheetNo(w) {
   return {num:m[1], unit:m[1].includes('.') ? m[1].split('.')[0] : '', name:m[2] || w.title};
 }
 
+const unitOf = (code, w) => { const n = sheetNo(w); return Number(n.unit || (SHEET_UNIT[code] || {})[n.num] || n.num || 0); };
+const countLinks = code => Object.values(LINKS[code] || {}).reduce((s, l) => s + l.length, 0);
+const sizeText = kb => kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+const KIND = {slide:['slide', 'สไลด์ครู'], book:['book', 'หนังสือเรียน']};
+/* ชนิดของลิงก์ดูจากที่อยู่เว็บ: [ไอคอน, ป้าย] */
+const linkKind = url => /youtube\.com|youtu\.be/.test(url) ? ['play', 'คลิป'] : url.startsWith('chang/') ? ['cube', '3 มิติ'] : /phet\.colorado|geogebra|desmos/.test(url) ? ['flask', 'ลองเล่น'] : ['globe', 'เว็บไซต์'];
+
+/* สื่อและลิงก์ของหน่วยหนึ่ง (unit 0 = สื่อของทั้งวิชา) skip = รหัสสื่อที่ไม่ต้องแสดงซ้ำ */
+function unitResources(code, unit, skip) {
+  const own = (MEDIA[code] || []).filter(m => m.unit === unit && m.id !== skip).map(m => {
+    const [icon, label] = KIND[m.kind];
+    const to = m.cover ? `href="media/${code}/${m.id}.pdf" download="${esc(m.title)}.pdf" data-code="${code}" data-title="${esc(m.title)}"` : `href="#md-${code}-${m.id}"`;
+    return `<a class="rs own${m.cover ? ' dl' : ''}" ${to}><i>${svg(m.cover ? 'down' : icon)}</i><span><b>${esc(m.title)}</b><small>${label} · ${m.pages} หน้า${m.cover ? ' · PDF ' + sizeText(m.kb) : ''}</small></span></a>`;
+  });
+  const web = (((LINKS[code] || {})[unit]) || []).map(([name, by, url]) => {
+    const [icon, label] = linkKind(url);
+    return `<a class="rs" href="${esc(url)}"${url.startsWith('http') ? ' target="_blank" rel="noopener"' : ''} data-res="${esc(name)}" data-code="${code}"><i>${svg(icon)}</i><span><b>${esc(name)}</b><small>${label} · ${esc(by)}</small></span></a>`;
+  });
+  return own.concat(web).join('');
+}
+
 function sheetList(h) {
   const code = h.slice(7), c = COURSES.find(x => x.code === code), list = SHEETS[code] || [];
-  if (!c || !list.length) return null;
+  if (!c) return null;
   const card = w => {
     const n = sheetNo(w);
     return `<a class="wcard" href="#ws-${code}-${w.id}"><span class="num${n.num ? '' : ' intro'}">${n.num ? `<small>ใบงานที่</small>${esc(n.num)}` : svg('book')}</span><span><b>${esc(n.name)}</b><small>${w.pages} หน้า</small></span><span class="go">${svg('out')}</span></a>`;
   };
-  let body = '', unit = null;
-  list.forEach(w => {
-    const n = sheetNo(w);
-    if (n.unit && n.unit !== unit) {
-      body += `${unit !== null ? '</div>' : ''}<h3 class="unit">หน่วยที่ ${esc(n.unit)}${c.units[n.unit - 1] ? ' ' + esc(c.units[n.unit - 1]) : ''}</h3><div class="wlist">`;
-      unit = n.unit;
-    } else if (unit === null && !body) {
-      body += '<div class="wlist">';
-      unit = '';
-    }
-    body += card(w);
-  });
-  body += '</div>';
-  const others = COURSES.filter(x => SHEETS[x.code]);
-  const switcher = `<nav class="switch scroll" aria-label="เปลี่ยนรายวิชา">${others.map(x => `<a href="#sheets-${x.code}" style="--c:${x.c}"${x.code === code ? ' aria-current="page"' : ''}>${esc(x.name)}${x.level === 'ปวส.' && others.some(o => o !== x && o.name === x.name) ? ' ปวส.' : ''}</a>`).join('')}</nav>`;
-  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / ${esc(c.name)}</div><h1 class="wsh">${esc(c.name)}</h1><p>${esc(c.code)} · ใบงาน ${nSheets(list)} ใบ · ${esc(c.groups)}</p>`, 'sheets') +
+  const block = (unit, title) => {
+    const book = unit && (MEDIA[code] || []).find(m => m.kind === 'book' && m.unit === unit);   // หนังสือเรียนมาก่อนใบงาน
+    const main = (book ? `<a class="wcard" href="#md-${code}-${book.id}"><span class="num intro">${svg('book')}</span><span><b>${esc(book.title)}</b><small>หนังสือเรียน · ${book.pages} หน้า</small></span><span class="go">${svg('out')}</span></a>` : '') +
+      list.filter(w => unitOf(code, w) === unit).map(card).join('');
+    const rs = unitResources(code, unit, book && book.id);
+    return main || rs ? `<section class="ublock" id="u${unit}"><h3 class="unit">${title}</h3>${main ? `<div class="wlist">${main}</div>` : ''}${rs ? `${unit ? '<h4 class="rst">แหล่งเรียนรู้</h4>' : ''}<div class="rlist">${rs}</div>` : ''}</section>` : '';
+  };
+  const body = block(0, 'เริ่มต้น') + c.units.map((u, i) => block(i + 1, `หน่วยที่ ${i + 1} ${esc(u)}`)).join('');
+  const switcher = `<nav class="switch scroll" aria-label="เปลี่ยนรายวิชา">${COURSES.map(x => `<a href="#sheets-${x.code}" style="--c:${x.c}"${x.code === code ? ' aria-current="page"' : ''}>${esc(x.name)}${COURSES.some(o => o !== x && o.name === x.name) ? ' ' + x.level : ''}</a>`).join('')}</nav>`;
+  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / ${esc(c.name)}</div><h1 class="wsh">${esc(c.name)}</h1><p>${esc(c.code)} · ${list.length ? `ใบงาน ${nSheets(list)} ใบ · ` : ''}${c.units.length} หน่วย · ${esc(c.groups)}</p>`, 'sheets') +
     `<section class="wrap band" style="padding-top:28px;--c:${c.c}">${switcher}${body}</section>`;
 }
 
+/* เปิดอ่านใบงาน (#ws-) หรือสไลด์ / หนังสือเรียนของครู (#md-) */
 function viewer(h) {
-  const code = h.slice(3, 13), sid = h.slice(14);
-  const c = COURSES.find(x => x.code === code), list = SHEETS[code] || [];
+  const media = h.startsWith('md-'), code = h.slice(3, 13), sid = h.slice(14);
+  const c = COURSES.find(x => x.code === code), list = media ? (MEDIA[code] || []).filter(m => !m.cover) : SHEETS[code] || [];
   const i = list.findIndex(w => w.id === sid);
   if (!c || i < 0) return null;
   const w = list[i], prev = list[i - 1], next = list[i + 1];
-  const step = (x, label) => x ? `<a class="btn" style="--c:${c.c}" href="#ws-${code}-${x.id}">${label}</a>` : '<span></span>';
-  const steps = `<div class="steps">${step(prev, '← ใบก่อนหน้า')}${step(next, 'ใบถัดไป →')}</div>`;
-  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / <a href="#sheets-${code}">${esc(c.name)}</a></div><h1 class="wsh">${esc(w.title)}</h1><p>${esc(c.code)} ${esc(c.name)} · ${w.pages} หน้า · ${TERM}</p>`) +
-  `<section class="wrap band reader" style="padding-top:28px">${w.kb ? `<a class="btn solid dl" style="--c:${c.c}" href="pdf/${code}/${w.id}.pdf" download="${esc(w.title)}.pdf" data-code="${code}" data-title="${esc(w.title)}">${svg('down')}ดาวน์โหลด PDF ไว้พิมพ์ <small>${w.kb >= 1024 ? (w.kb / 1024).toFixed(1) + ' MB' : w.kb + ' KB'}</small></a>` : ''}${steps}
-   ${Array.from({length: w.pages}, (_, p) => `<figure><img src="sheets/${code}/${w.id}-${p + 1}.webp" alt="${esc(w.title)} หน้า ${p + 1}" width="1100" height="1556" loading="${p ? 'lazy' : 'eager'}"><figcaption>หน้า ${p + 1} / ${w.pages}</figcaption></figure>`).join('')}
+  const dir = media ? 'media' : 'sheets', unit = media ? w.unit : unitOf(code, w);
+  const title = media ? `${KIND[w.kind][1]} ${w.unit ? `หน่วยที่ ${w.unit} ` : ''}${w.title}` : w.title, word = media ? 'หน่วย' : 'ใบ';
+  const step = (x, label) => x ? `<a class="btn" style="--c:${c.c}" href="#${h.slice(0, 2)}-${code}-${x.id}">${label}</a>` : '<span></span>';
+  const steps = `<div class="steps">${step(prev, `← ${word}ก่อนหน้า`)}${step(next, `${word}ถัดไป →`)}</div>`;
+  const ws = media ? (SHEETS[code] || []).filter(x => unitOf(code, x) === unit && unit).map(x => `<a class="rs own" href="#ws-${code}-${x.id}"><i>${svg('file')}</i><span><b>${esc(sheetNo(x).name)}</b><small>ใบงานที่ ${esc(sheetNo(x).num)} · ${x.pages} หน้า</small></span></a>`).join('') : '';
+  const rs = unit ? ws + unitResources(code, unit, w.id) : '';
+  return titleBand(c.c, `<div class="crumb"><a href="#home">หน้าแรก</a> / <a href="#sheets">ใบงาน</a> / <a href="#sheets-${code}">${esc(c.name)}</a></div><h1 class="wsh">${esc(title)}</h1><p>${esc(c.code)} ${esc(c.name)} · ${w.pages} หน้า · ${TERM}</p>`) +
+  `<section class="wrap band reader" style="padding-top:28px;--c:${c.c}">${w.kb ? `<a class="btn solid dl" style="--c:${c.c}" href="${media ? 'media' : 'pdf'}/${code}/${w.id}.pdf" download="${esc(title)}.pdf" data-code="${code}" data-title="${esc(title)}">${svg('down')}ดาวน์โหลด PDF ไว้พิมพ์ <small>${sizeText(w.kb)}</small></a>` : ''}${rs ? `<a class="tores" href="#${h}" data-jump="rs">${svg('bulb', 18)}ดูแหล่งเรียนรู้ของหน่วยนี้</a>` : ''}${steps}
+   ${Array.from({length: w.pages}, (_, p) => `<figure><img src="${dir}/${code}/${w.id}-${p + 1}.webp" alt="${esc(title)} หน้า ${p + 1}" width="1100" height="${w.h || 1556}" loading="${p ? 'lazy' : 'eager'}"><figcaption>หน้า ${p + 1} / ${w.pages}</figcaption></figure>`).join('')}
+   ${rs ? `<div class="related" id="rs" tabindex="-1"><h2>แหล่งเรียนรู้ที่เกี่ยวข้อง</h2><p>หน่วยที่ ${unit} ${esc(c.units[unit - 1] || '')}</p><div class="rlist">${rs}</div></div>` : ''}
    ${steps}</section>`;
 }
 
@@ -734,8 +785,8 @@ let view = null, lastInfo = null;
 function pageInfo(h, id, ws, sl) {
   if (sl) return {page:'รายการใบงาน', course:h.slice(7), item:''};
   if (ws) {
-    const code = h.slice(3, 13), w = (SHEETS[code] || []).find(x => x.id === h.slice(14));
-    return {page:'อ่านใบงาน', course:code, item:w ? w.title : ''};
+    const code = h.slice(3, 13), media = h.startsWith('md-'), w = ((media ? MEDIA : SHEETS)[code] || []).find(x => x.id === h.slice(14));
+    return {page: media ? 'อ่าน' + KIND[w.kind][1] : 'อ่านใบงาน', course:code, item:w ? w.title : ''};
   }
   return {page: id === 'home' ? 'หน้าแรก' : PAGES.find(p => p.id === id).label, course:'', item:''};
 }
@@ -755,8 +806,10 @@ function flushView() {
   if (seconds >= 1) sendVisit(v, seconds, v.resumed);
 }
 app.addEventListener('click', e => {
-  const a = e.target.closest('a.dl');
-  if (a) sendVisit({page:'ดาวน์โหลด PDF', course:a.dataset.code, item:a.dataset.title}, 0, false);
+  const a = e.target.closest('a.dl, a[data-res], a[data-jump]');
+  if (!a) return;
+  if (a.dataset.jump) { e.preventDefault(); const box = document.getElementById(a.dataset.jump); box.scrollIntoView({block:'start'}); box.focus({preventScroll:true}); return; }
+  sendVisit({page: a.dataset.res ? 'เปิดแหล่งเรียนรู้' : 'ดาวน์โหลด PDF', course:a.dataset.code, item:a.dataset.res || a.dataset.title}, 0, false);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushView();
@@ -766,7 +819,7 @@ addEventListener('pagehide', flushView);
 
 function route() {
   const h = location.hash.slice(1);
-  const ws = h.startsWith('ws-') && viewer(h);
+  const ws = /^(ws|md)-/.test(h) && viewer(h);
   const sl = h.startsWith('sheets-') && sheetList(h);
   const id = ws || sl ? 'sheets' : views[h] ? h : 'home';
   flushView();
