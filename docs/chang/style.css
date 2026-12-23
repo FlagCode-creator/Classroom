@@ -1,6 +1,7 @@
 :root{--acc:#b3241c;--ink:#1b2233;--mut:#5d6474;--bg:#fbf3e3;--panel:#fffaf0;--line:#e3d3b6;--soft:#f5e9d0;--r:14px;color-scheme:light}
 [data-trade=elec]{--acc:#0f766e;--bg:#f6efdf;--panel:#fdf9ef;--line:#ddd2b8;--soft:#efe5cd}
 [data-trade=com]{--acc:#c2410c;--bg:#fff3ea;--panel:#fffaf6;--line:#f0d8c6;--soft:#fbe6d7}
+[data-trade=weld]{--acc:#1f5a94;--bg:#eef2f6;--panel:#fafcfd;--line:#cdd8e3;--soft:#dfe8f0}
 body,[data-trade]{--tint:color-mix(in srgb,var(--acc) 13%,var(--panel));--edge:color-mix(in srgb,var(--acc) 45%,var(--line))}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -30,7 +31,7 @@ a{color:inherit}
 .home{max-width:1180px;margin:auto;padding:36px 20px 60px}
 .home h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.25;margin:0 0 8px;font-weight:700;text-wrap:balance}
 .home>p{font-size:1.1rem;color:var(--mut);max-width:60ch;margin:0 0 28px}
-.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}@media (max-width:1000px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:560px){.doors{grid-template-columns:minmax(0,1fr)}}
 .door{display:flex;flex-direction:column;text-decoration:none;background:var(--panel);border:2px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 6px 0 var(--acc);transition:transform .15s,box-shadow .15s}
 .door:hover{transform:translateY(-3px);box-shadow:0 9px 0 var(--acc)}
 .door .pic{aspect-ratio:4/3;background:radial-gradient(circle,color-mix(in srgb,var(--acc) 26%,transparent) 1.2px,transparent 1.4px) 0 0/18px 18px,var(--soft);border-bottom:2px solid var(--ink)}
@@ -152,3 +153,4 @@ main>.err{position:static;flex:1;gap:14px;justify-items:center;min-height:50vh}
 .door .count{font:600 1.02rem/1.5 Kanit,sans-serif;margin-top:4px}.bar{height:9px;border-radius:9px;border:1.5px solid var(--edge);background:linear-gradient(90deg,#15803d var(--p),var(--bg) var(--p))}
 @media (max-width:960px){.stage .sig{right:12px;top:35px;font-size:.7rem}.nav{flex-direction:column;align-items:stretch;gap:10px}.chap span{flex:1}.segs{gap:3px}.segs button{height:36px;font-size:.8rem}.menu{top:66px}}
 @media (min-width:961px){.menu{width:min(640px,calc(100% - 20px));columns:2;column-gap:8px;max-height:min(70vh,560px)}.menu button{break-inside:avoid}.menu p{column-span:all}}
+.hits{margin:-44px 0 40px;text-align:center;color:var(--mut);font-size:.95rem}.hits b{color:var(--acc);font:600 1.05rem Kanit,sans-serif}

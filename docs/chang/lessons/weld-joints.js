@@ -1,0 +1,70 @@
+import { THREE, add, group, mat, box, cyl, slab, poly } from '../kit.js';
+import { pins, swap, step, screen, ink, Q, K } from './elec-kit.js';
+import { M } from './weld-kit.js';
+
+export const JOINT = { butt: ['ต่อชน', 'Butt'], tee: ['ต่อตัวที', 'T'], lap: ['ต่อเกย', 'Lap'], corner: ['ต่อมุม', 'Corner'], edge: ['ต่อขอบ', 'Edge'] };
+export const SIDE = { arrow: 'ด้านลูกศร', other: 'อีกด้าน', both: 'ทั้งสองด้าน' };
+/** ชนิดแนวเชื่อมของรอยต่อ: ต่อชนเลือกตามความหนา ที่เหลือเป็นฟิลเลต ต่อขอบเป็นแนวขอบ */
+export function kind({ j, t }) { return j === 'butt' ? t <= 4 ? 'sq' : 'v' : j === 'edge' ? 'edge' : 'fil'; }
+export const KIND = { sq: 'ร่องตรง', v: 'ร่องวี', fil: 'ฟิลเลต', edge: 'แนวขอบ' };
+/** ความหนาคอเชื่อมของฟิลเลตขาเท่า */
+export const throat = z => z * Math.SQRT1_2;
+/** สัญลักษณ์งานเชื่อม พิกัด 360 × 190: เส้น จุดหลายจุด วงกลม ข้อความ */
+export function symbol(st) {
+  const k = kind(st), y = 98, x = 224, L = [], T = [], C = [], iso = st.std === 'iso', two = st.side === 'both', h = 32, G = up => { const s = up ? -1 : 1; if (k === 'fil') { L.push([x - 14, y, x - 14, y + h * s, x + 18, y]); T.push([x - 24, y + (up ? -9 : 25), (iso ? 'z' : '') + st.z, 'end']); } if (k === 'v') L.push([x - 18, y + h * s, x, y, x + 18, y + h * s]); if (k === 'sq') L.push([x - 7, y, x - 7, y + h * s], [x + 7, y, x + 7, y + h * s]); if (k === 'edge') for (const q of [-13, 0, 13]) L.push([x + q, y, x + q, y + h * s]); };
+  // AWS: ใต้เส้น = ด้านลูกศร · ISO 2553 ระบบ A: บนเส้นทึบ = ด้านลูกศร บนเส้นประ = อีกด้าน
+  const x0 = 118, x1 = 326; L.push([x0, y, x1, y], [x0, y, 58, 158]); const up = iso ? true : st.side === 'other';
+  let dash = null; if (two) { G(true); G(false); } else if (iso) { dash = [x0, y + 7, x1, y + 7]; if (st.side === 'arrow') G(true); else { const n = L.length, m = T.length; G(false); L.slice(n).forEach(p => { for (let i = 1; i < p.length; i += 2) p[i] += 7; }); T.slice(m).forEach(q => q[1] += 7); } } else G(up);
+  if (st.mark === 'round') C.push([x0, y, 9]); if (st.mark === 'site') L.push([x0, y, x0, y - 44, x0 + 22, y - 35, x0, y - 26]);
+  return { L, T, C, dash, tip: [58, 158], y, x0, x1, x, k };
+}
+const U = .2;   // 1 มม. = 0.2 หน่วย
+/** แผ่นและแนวเชื่อมในหน้าตัดของรอยต่อ: p1 p2 = แผ่น w1 = ด้านลูกศร w2 = อีกด้าน tip = จุดที่ลูกศรชี้ */
+export function section({ j, t: mm, z: zz, side }) {
+  const t = mm * U, z = zz * U, R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], fil = (x, y, sx, sy) => [[x, y], [x + z * sx, y], [x + z * .56 * sx, y + z * .56 * sy], [x, y + z * sy]], cap = (x, y, w, h, s) => Array.from({ length: 13 }, (_, i) => { const q = i / 6 - 1; return [x + q * w, y + s * h * (1 - q * q)]; });
+  if (j === 'butt') {
+    if (kind({ j, t: mm }) === 'sq') return { p1: R(-4.6, -t, -.1, 0), p2: R(.1, -t, 4.6, 0), w1: [...cap(0, 0, .55, .2, 1), [.16, -t * (side === 'arrow' ? 1 : .55)], [-.16, -t * (side === 'arrow' ? 1 : .55)]], w2: [...cap(0, -t, .55, .2, -1), [.16, -t * .45], [-.16, -t * .45]], tip: [.4, .16] };
+    const d = side === 'both' ? t / 2 : t, g = d * .577 + .12, V = s => (s > 0 ? [[-g, 0], [-.12, -d], [.12, -d], [g, 0]] : [[-g, -t], [-.12, -t + d], [.12, -t + d], [g, -t]]);
+    const bev = q => side === 'both' ? [[g * q, 0], [.12 * q, -t / 2], [g * q, -t]] : side === 'arrow' ? [[g * q, 0], [.12 * q, -t]] : [[.12 * q, 0], [g * q, -t]];
+    return { p1: [[-4.6, 0], ...bev(-1), [-4.6, -t]], p2: [[4.6, 0], ...bev(1), [4.6, -t]], w1: [...cap(0, 0, g, .22, 1), ...V(1).slice(1, 3).reverse()], w2: [...cap(0, -t, g, .22, -1), ...V(-1).slice(1, 3).reverse()], tip: [g * .6, .16] };
+  }
+  if (j === 'tee') return { p1: R(-4.4, -t, 4.4, 0), p2: R(-t / 2, 0, t / 2, 4), w1: fil(t / 2, 0, 1, 1), w2: fil(-t / 2, 0, -1, 1), tip: [t / 2 + z * .5, z * .5], leg: [t / 2, 0] };
+  if (j === 'lap') return { p1: R(-4.6, -t, 1.6, 0), p2: R(-1.6, .01, 4.6, t), w1: fil(-1.6, 0, -1, 1).map(([x, y]) => [x, Math.min(y, t)]), w2: fil(1.6, 0, 1, -1).map(([x, y]) => [x, Math.max(y, -t)]), tip: [-1.6 - z * .45, Math.min(z * .45, t * .6)], leg: [-1.6, 0], flip: 1 };
+  if (j === 'corner') return { p1: R(-4.6, -t, 0, 0), p2: R(0, -4.2, t, -t), w1: [[0, 0], [0, -t], [t, -t], [t * .72, -t * .28]], w2: fil(0, -t, -1, -1), tip: [t * .7, -t * .25] };
+  return { p1: R(-t - .02, -4, -.02, 0), p2: R(.02, -4, t + .02, 0), w1: [...cap(0, 0, t, .34, 1)], w2: null, tip: [t * .5, .26] };
+}
+function build(root, st) {
+  pins(root, { board: [11.6, 2.6, -.2] }); const JJ = group(root), pin = {}; for (const id of ['p1', 'p2', 'w1', 'w2', 'leg']) pin[id] = group(JJ, { part: id }); add(root, box(21, .35, 8.4, .05), mat(0xe6bd84, 'wood'), { at: [3, -4.6, -1.8], part: 'table' });
+  const J = group(JJ, { at: [-2.4, 0, 0] }), D = 5, gold = [mat(0xe9a03a, 'cut'), mat(0xd58a2a, 'steel')], blue = [mat(0x6fa3cf, 'cut'), mat(0x5b8db8, 'steel')];
+  const ctr = P => P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]), ccw = P => P.reduce((s, [x, y], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * y; }, 0) > 0 ? P : P.slice().reverse();
+  const V = swap(J, (g, key) => {
+    const s = section(JSON.parse(key)), part = (P, m, id, pt = ctr(P), out = 0) => { const h = group(g, { at: [...pt, .05], part: id }); add(h, slab(poly(ccw(P).map(([x, y]) => [x - pt[0], y - pt[1]])), D + out, out / 2, .02), m, { part: id }); return h; };
+    part(s.p1, [M.cut(), M.steel()], 'p1', s.p1[0].map((v, i) => v + (i ? -.3 : .8))); part(s.p2, [mat(0x9aa5b0, 'cut'), mat(0x78838f, 'brushed')], 'p2', ctr(s.p2)); const a = part(s.w1, gold, 'w1', undefined, .06), b = s.w2 ? part(s.w2, blue, 'w2', undefined, .06) : null; const at = { p1: ctr(s.p1).map((v, i) => (v + s.p1[0][i]) / 2), p2: ctr(s.p2), w1: ctr(s.w1), ...(s.leg && { leg: [s.leg[0], -.28] }), ...(s.w2 && { w2: ctr(s.w2) }) }; return { s, a, b, at, low: Math.min(...s.p1.concat(s.p2).map(p => p[1])) };
+  });
+  const ar = group(JJ, { part: 'arrow' }), am = mat(0xc7352c, 'gloss'), head = add(ar, cyl(.02, .7, .26), am), rod = add(ar, new THREE.CylinderGeometry(.075, .075, 1, 12), am), leg = group(JJ, { part: 'leg' }), lm = mat(0x1b2233), la = add(leg, box(1, .05, .05, .005), lm, { hull: false }), lb = add(leg, box(.05, 1, .05, .005), lm, { hull: false }), ta = [0, 1, 2, 3].map(() => add(leg, box(.05, .3, .05, .005), lm, { hull: false }));
+  const W = 7.4, H = 5, draw = screen(root, { at: [8.1, .7, -.6], w: W, h: H, px: 100, part: 'board', leg: 1.9, frame: 0x5a3420, draw: (g, w, h, s) => { g.fillStyle = '#fbfaf4'; g.fillRect(0, 0, w, h); if (!s) return; const k = w / 360, q = symbol(s), Y = 62; const ln = (p, c = '#1b2233', d = []) => { g.strokeStyle = c; g.lineWidth = 7; g.lineJoin = 'round'; g.setLineDash(d); g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i] * k, (p[i + 1] + Y - 20) * k); g.stroke(); g.setLineDash([]); }; ink(g, `${JOINT[s.j][0]} · ${KIND[kind(s)]}`, 28, 56, 42, '#1f5a94', 'left', 700); ink(g, s.std === 'iso' ? 'แบบ ISO 2553 (ระบบ A)' : 'แบบ AWS A2.4', 28, 104, 32, '#5d6474'); q.L.forEach(p => ln(p)); if (q.dash) ln(q.dash, '#1b2233', [16, 12]); q.C.forEach(([x, y, r]) => { g.lineWidth = 6; g.beginPath(); g.arc(x * k, (y + Y - 20) * k, r * k, 0, 7); g.stroke(); }); q.T.forEach(([x, y, t]) => ink(g, t, x * k, (y + Y - 20) * k, 42, '#c7352c', 'right', 700)); const [x, y] = q.tip; g.fillStyle = '#c7352c'; g.save(); g.translate(x * k, (y + Y - 20) * k); g.rotate(Math.atan2(60, -60)); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34, -13); g.lineTo(-34, 13); g.fill(); g.restore(); } });
+  let key = '';
+  const up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), put = (o, x, y, w, h) => { o.position.set(x, y, .22); o.scale.set(w, h, 1); };
+  return { settled: () => key, update() {
+    const s = { j: st.j, t: st.t, z: st.z, side: st.j === 'edge' ? 'arrow' : st.side }, k = JSON.stringify(s) + st.std + st.mark; if (k === key) return; key = k; const o = V(JSON.stringify(s)); draw({ ...st, side: s.side });
+    JJ.position.y = -4.4 - o.low; for (const id in pin) { const c = o.at[id]; pin[id].visible = !!c && !((id === 'w1' || id === 'leg') && s.side === 'other') && !(id === 'w2' && s.side === 'arrow'); if (c) pin[id].position.set(c[0] - 2.4, c[1], .12); }
+    o.a.visible = s.side !== 'other'; if (o.b) o.b.visible = s.side !== 'arrow';
+    const [tx, ty] = o.s.tip, dx = st.j === 'lap' ? -1 : 1, tip = [tx + dx * .15 - 2.4, ty + .15], tail = [tx + dx * 2.6 - 2.4, ty + 2.6]; if (st.j === 'tee') tail[1] = ty + 2.2; v.set(tail[0] - tip[0], tail[1] - tip[1], 0); const l = v.length(); v.normalize(); ar.position.set(...tip, .1); ar.quaternion.setFromUnitVectors(up, v); head.position.y = .35; rod.scale.y = l - .6; rod.position.y = (l + .6) / 2;
+    const f = o.s.leg; leg.visible = !!f && s.side !== 'other'; if (f) { const z = st.z * U, q = o.s.flip ? -1 : 1, zy = st.j === 'lap' ? Math.min(z, st.t * U) : z, X = f[0] - 2.4; leg.position.set(0, 0, 0); put(la, X + q * z / 2, -.28, z, 1); put(ta[0], X, -.28, 1, 1); put(ta[1], X + q * z, -.28, 1, 1); put(lb, X - q * .28, zy / 2, 1, zy); ta[2].scale.set(6, .17, 1); ta[2].position.set(X - q * .28, 0, .22); ta[3].scale.set(6, .17, 1); ta[3].position.set(X - q * .28, zy, .22); }
+  } };
+}
+const N = { j: 'tee', side: 'arrow', t: 6, z: 6, std: 'aws', mark: 'none' };
+export default {
+  id: 'joints', title: 'รอยต่อและสัญลักษณ์', en: 'Joints and welding symbols', view: { from: [5.5, 5, 20], at: [3, -1.1, -.6], size: [20.4, 9.6], turn: 75 }, state: { ...N }, build, live_: {},
+  live: st => `<b>${JOINT[st.j][0]}</b><span>${KIND[kind(st)]} ${st.j === 'edge' ? SIDE.arrow : SIDE[st.side]}</span>`,
+  parts: [K('p1', 'แผ่นที่ 1', 'First plate', 'แผ่นตั้งต้นของรอยต่อ'), K('p2', 'แผ่นที่ 2', 'Second plate', 'แผ่นที่นำมาต่อ'), K('w1', 'แนวด้านลูกศร', 'Arrow-side weld', 'ด้านที่หัวลูกศรชี้ถึง สีส้ม', { show: { side: 'both' } }), K('w2', 'แนวอีกด้าน', 'Other-side weld', 'ด้านตรงข้ามลูกศร สีฟ้า', { show: { side: 'both', j: 'tee' } }), K('arrow', 'ลูกศร', 'Arrow', 'ในแบบ ลูกศรชี้รอยต่อที่ต้องเชื่อม', { at: [0, 1.6, 0] }), K('leg', 'ขนาดขา (z)', 'Leg size', 'วัดจากมุมถึงขอบแนว เลขในแบบ AWS คือค่านี้', { show: { side: 'arrow', j: 'tee' } }), K('board', 'สัญลักษณ์ในแบบ', 'Welding symbol', 'เปลี่ยนตามรอยต่อที่เลือก')],
+  overview: `<p class="lead">แบบงานเชื่อมบอกด้วยลูกศร เส้นอ้างอิง และรูปเล็ก ๆ หนึ่งรูป อ่านเป็นแล้วรู้ทันทีว่าเชื่อมด้านไหน แบบใด ขนาดเท่าไร</p>
+  <h3>รอยต่อห้าแบบ</h3><ul><li><b>ต่อชน</b> ขอบชนขอบ หนาเกินราว 4 มม. ควรบากร่อง</li><li><b>ต่อตัวที</b> แผ่นตั้งบนแผ่นนอน เชื่อมที่มุมใน</li><li><b>ต่อเกย</b> วางซ้อนกัน เชื่อมที่ขอบ</li><li><b>ต่อมุม</b> ทำกล่องและถัง</li><li><b>ต่อขอบ</b> แผ่นบางขนานกัน เชื่อมที่สัน</li></ul>
+  <h3>อ่านทีละขั้น</h3><ol><li>ดูหัวลูกศรชี้รอยต่อไหน</li><li>ดูรูปบนเส้นอ้างอิง สามเหลี่ยมคือฟิลเลต ตัววีคือร่องวี ขีดคู่คือร่องตรง</li><li>ดูว่ารูปอยู่ด้านไหนของเส้น เพื่อรู้ด้านที่เชื่อม</li><li>ตัวเลขทางซ้ายคือขนาด</li><li>วงกลมที่มุมคือเชื่อมรอบ ธงคือเชื่อมหน้างาน</li></ol>
+  <h3>สองระบบอ่านไม่เหมือนกัน</h3><table><tr><th></th><th>AWS A2.4</th><th>ISO 2553 ระบบ A</th></tr><tr><td>ด้านลูกศร</td><td>รูปอยู่ใต้เส้น</td><td>รูปอยู่บนเส้นทึบ</td></tr><tr><td>อีกด้าน</td><td>รูปอยู่เหนือเส้น</td><td>รูปอยู่บนเส้นประ</td></tr><tr><td>ขนาดฟิลเลต</td><td>เลขขา เช่น 6</td><td>z6 คือขา หรือ a4 คือคอเชื่อม</td></tr></table>
+  <p class="warn">ดูมุมกระดาษก่อนว่าแบบใช้มาตรฐานใด อ่านผิดระบบแล้วจะเชื่อมผิดด้าน</p>`,
+  steps: [step('ต่อตัวที ด้านลูกศร', 'สามเหลี่ยมใต้เส้น เลข 6 คือขา 6 มม. เชื่อมด้านที่ลูกศรชี้', { ...N }, 'w1'), step('เชื่อมทั้งสองด้าน', 'มีสามเหลี่ยมทั้งบนและใต้เส้น', { ...N, side: 'both' }, 'w2'), step('ต่อชนแผ่นหนา', 'หนา 12 มม. บากร่องวีให้เชื่อมถึงราก', { ...N, j: 'butt', t: 12 }, 'w1'), step('ต่อเกย', 'ใช้ฟิลเลตเหมือนตัวที แต่ลูกศรชี้ขอบแผ่นบน', { ...N, j: 'lap' }, 'arrow'), step('อ่านแบบ ISO', 'แนวเดียวกับข้อแรก แต่สามเหลี่ยมย้ายไปบนเส้นทึบ เลขมีตัว z นำ', { ...N, std: 'iso' }, 'board'), step('เชื่อมรอบ', 'วงกลมที่มุมเส้นหมายถึงเชื่อมต่อเนื่องรอบชิ้นงาน', { ...N, mark: 'round' }, 'board')],
+  controls: [{ type: 'html', live: 'fig' }, { type: 'seg', key: 'j', label: 'รอยต่อ', options: Object.entries(JOINT).map(([k, v]) => [k, v[0]]) }, { type: 'seg', key: 'side', label: 'เชื่อมด้าน', options: Object.entries(SIDE) }, { type: 'range', key: 't', label: 'ความหนาแผ่น', min: 3, max: 12, step: 1, fmt: v => v + ' มม.' }, { type: 'range', key: 'z', label: 'ขนาดขาฟิลเลต', min: 3, max: 10, step: 1, fmt: v => v + ' มม.' }, { type: 'seg', key: 'std', label: 'มาตรฐานแบบ', options: [['aws', 'AWS'], ['iso', 'ISO']] }, { type: 'seg', key: 'mark', label: 'เครื่องหมายเสริม', options: [['none', 'ไม่มี'], ['round', 'เชื่อมรอบ'], ['site', 'เชื่อมหน้างาน']] }],
+  readout: st => { const k = kind(st), f = k === 'fil', big = f && st.z > st.t, side = st.j === 'edge' ? 'arrow' : st.side; return { big: [KIND[k], JOINT[st.j][0]], rows: [['ด้านที่เชื่อม', SIDE[side]], ['ตำแหน่งรูปในแบบ', side === 'both' ? 'ทั้งบนและใต้เส้น' : st.std === 'aws' ? side === 'arrow' ? 'ใต้เส้น' : 'เหนือเส้น' : side === 'arrow' ? 'บนเส้นทึบ' : 'บนเส้นประ'], ...(f ? [['ขา', st.z + ' มม.'], ['คอเชื่อม', throat(st.z).toFixed(1) + ' มม.']] : [['ความหนา', st.t + ' มม.']])], note: big ? '<b>ขาใหญ่กว่าความหนาแผ่น</b> ร้อนเกินและเปลืองลวด' : st.j === 'edge' && st.side !== 'arrow' ? 'ต่อขอบเชื่อมได้ด้านสันด้านเดียว' : f ? 'คอเชื่อม = 0.707 × ขา ใช้คิดกำลังรับแรง' : k === 'v' ? 'บากร่องให้ลวดลงถึงราก' : k === 'sq' ? 'แผ่นบาง ไม่ต้องบากร่อง' : 'ใช้กับแผ่นบาง รับแรงได้น้อย', warn: big }; },
+  quiz: [Q('สามเหลี่ยมบนเส้นอ้างอิงหมายถึงแนวแบบใด', ['ฟิลเลต', 'ร่องวี', 'ร่องตรง', 'เชื่อมจุด'], 0, 'รูปเหมือนหน้าตัดของแนวที่มุม'), Q('แบบ AWS มีสามเหลี่ยมอยู่ใต้เส้น ต้องเชื่อมด้านใด', ['ด้านที่ลูกศรชี้', 'ด้านตรงข้ามลูกศร', 'ทั้งสองด้าน', 'ด้านใดก็ได้'], 0, 'AWS ใต้เส้นคือด้านลูกศร'), Q('ฟิลเลตขา 10 มม. มีคอเชื่อมราว', ['7 มม.', '10 มม.', '14 มม.', '5 มม.'], 0, '0.707 × 10'), Q('วงกลมตรงมุมลูกศรกับเส้นอ้างอิงหมายถึง', ['เชื่อมรอบชิ้นงาน', 'เชื่อมหน้างาน', 'เจาะรู', 'ขัดผิวเรียบ'], 0, 'ธงคือเชื่อมหน้างาน วงกลมคือเชื่อมรอบ'), Q('แผ่นหนา 12 มม. ต่อชน ทำไมต้องบากร่อง', ['ให้เชื่อมลงถึงราก', 'ให้เบาลง', 'ให้เคาะสแลกง่าย', 'ให้สวย'], 0, 'อาร์กซึมลึกได้ไม่กี่มิลลิเมตรต่อแนว')]
+};

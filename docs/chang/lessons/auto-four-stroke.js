@@ -128,21 +128,6 @@ function build(root, st) {
   };
 }
 
-/* ---------- ภาพประกอบ ---------- */
-function mini(i) {
-  const top = [30, 62, 34, 62][i], bot = [62, 34, 66, 34][i], y = [48, 40, 46, 46][i], fill = ['#9fd0f2', '#4d93d6', '#ffb13b', '#e59184'][i], down = i % 2 === 0;
-  const pinx = down ? 66 : 34;
-  return `<g transform="translate(${i * 92 + 6} 0)"><rect x="18" y="16" width="44" height="66" rx="3" fill="#f7f2e6" stroke="#1b2233" stroke-width="2.5"/>
-  <rect x="20" y="18" width="40" height="${y - 16}" fill="${fill}"/>
-  <path d="M28 ${i === 0 ? 24 : 17}h10M42 ${i === 3 ? 24 : 17}h10" stroke="#1b2233" stroke-width="3.5"/>
-  <path d="M33 ${i === 0 ? 24 : 17}V4M47 ${i === 3 ? 24 : 17}V4" stroke="${i === 0 ? '#2f7fd0' : '#1b2233'}" stroke-width="2"/>
-  ${i === 2 ? '<path d="M40 14l-5 11h5l-3 10 10-13h-6l4-8z" fill="#e02b20" stroke="#fff" stroke-width="1"/>' : ''}
-  <rect x="20" y="${y}" width="40" height="15" rx="2" fill="#c3ccd6" stroke="#1b2233" stroke-width="2"/>
-  <path d="M40 ${y + 8}L${40 + (down ? 13 : -13)} 101" stroke="#1b2233" stroke-width="4"/><circle cx="40" cy="101" r="15" fill="none" stroke="#1b2233" stroke-width="2.5"/>
-  <path d="M72 ${down ? 40 : 66}V${down ? 62 : 44}m-5 ${down ? -6 : 6}l5 ${down ? 6 : -6} 5 ${down ? -6 : 6}" fill="none" stroke="#c7352c" stroke-width="2.5"/>
-  <text x="40" y="136" text-anchor="middle" font-size="14" font-weight="600">${i + 1} ${STROKES[i]}</text></g>`;
-}
-
 export default {
   id: 'four-stroke', title: 'เครื่องยนต์ 4 จังหวะ', en: 'Four-stroke engine',
   view: { from: [3.2, 3.6, 25], at: [.75, 3.1, 0], size: [15.9, 12], turn: 65 },
@@ -177,8 +162,6 @@ export default {
   ],
   overview: `<p class="lead">เครื่องยนต์เปลี่ยนการเผาไหม้ของน้ำมันให้เป็นการหมุน โดยทำงานวนซ้ำ 4 จังหวะ คือ ดูด อัด ระเบิด คาย</p>
   <p>โมเดลนี้เป็นเครื่องยนต์สูบเดียวแบบผ่าครึ่ง ลูกสูบเลื่อนขึ้นหรือลงหนึ่งครั้งนับเป็น <b>1 จังหวะ</b> ก้านสูบส่งแรงไปหมุนเพลาข้อเหวี่ยง คล้ายขาที่ถีบบันไดจักรยาน</p>
-  <figure><figcaption>4 จังหวะในหนึ่งรอบการทำงาน</figcaption><svg viewBox="0 0 376 148" role="img" aria-label="ภาพ 4 จังหวะ ดูด อัด ระเบิด คาย">${[0, 1, 2, 3].map(mini).join('')}</svg>
-  <p class="legend"><i style="--k:#9fd0f2"></i>ไอดี <i style="--k:#4d93d6"></i>ไอดีที่ถูกอัด <i style="--k:#ffb13b"></i>เผาไหม้ <i style="--k:#e59184"></i>ไอเสีย</p></figure>
   <p>มีเพียง<b>จังหวะระเบิด</b>ที่ให้กำลัง อีก 3 จังหวะอาศัยแรงเฉื่อยของเพลาข้อเหวี่ยงกับล้อช่วยแรงพาไป</p>
   <h3>หมุน 2 รอบ ระเบิด 1 ครั้ง</h3>
   <p>ครบ 4 จังหวะ เพลาข้อเหวี่ยงหมุน 720° หรือ 2 รอบ ส่วนวาล์วแต่ละตัวเปิดเพียงครั้งเดียว เพลาลูกเบี้ยวจึงหมุนช้ากว่าครึ่งหนึ่ง คืออัตราส่วน <b>2 : 1</b></p>

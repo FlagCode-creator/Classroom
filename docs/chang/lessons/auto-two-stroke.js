@@ -114,11 +114,6 @@ function build(root, st) {
   };
 }
 
-const ports = (() => {
-  const row = (x, name, a, b, c) => `<g transform="translate(${x} 0)"><rect x="8" y="14" width="86" height="92" fill="#f7f2e6" stroke="#1b2233" stroke-width="2.5"/><path d="M94 52h26v18H94" fill="${b ? '#e59184' : '#ded6c6'}" stroke="#1b2233" stroke-width="2"/><path d="M8 60H-10v16H8" fill="${c ? '#9fd0f2' : '#ded6c6'}" stroke="#1b2233" stroke-width="2"/><rect x="10" y="${a}" width="82" height="${104 - a}" fill="#c3ccd6" stroke="#1b2233" stroke-width="2"/>${b ? '<path d="M98 61h15m-5-5l5 5-5 5" fill="none" stroke="#1b2233" stroke-width="2.2"/>' : ''}${c ? '<path d="M-8 68H5m-5-5l5 5-5 5" fill="none" stroke="#1b2233" stroke-width="2.2"/>' : ''}<text x="52" y="128" text-anchor="middle" font-size="13" font-weight="600">${name}</text></g>`;
-  return `<svg viewBox="0 0 470 138" role="img" aria-label="ลูกสูบปิดและเปิดพอร์ต">${row(20, 'ปิดทั้งสอง', 30, 0, 0)}${row(180, 'ไอเสียเปิดก่อน', 59, 1, 0)}${row(340, 'เปิดทั้งสอง', 76, 1, 1)}</svg>`;
-})();
-
 export default {
   id: 'two-stroke', title: 'เครื่องยนต์ 2 จังหวะ', en: 'Two-stroke engine',
   view: { from: [3, 4, 25], at: [.95, 3, 0], size: [15.4, 11.6], turn: 65 },
@@ -149,7 +144,6 @@ export default {
   ],
   overview: `<p class="lead">เครื่องยนต์ 2 จังหวะทำงานครบรอบใน 2 ช่วงชัก เพลาหมุน 1 รอบก็ระเบิด 1 ครั้ง</p>
   <p>ไม่มีวาล์วและเพลาลูกเบี้ยว ใช้<b>ลูกสูบเลื่อนเปิดปิดช่องบนผนังกระบอกสูบ</b>แทน และใช้ห้องข้อเหวี่ยงด้านล่างเป็นปั๊มส่งไอดีขึ้นไป พบในเครื่องตัดหญ้า เลื่อยยนต์ และรถจักรยานยนต์รุ่นเก่า</p>
-  <figure><figcaption>ลูกสูบทำหน้าที่แทนวาล์ว</figcaption>${ports}<p class="legend"><i style="--k:#9fd0f2"></i>พอร์ตไอดี <i style="--k:#e59184"></i>พอร์ตไอเสีย</p></figure>
   <h3>เทียบกับ 4 จังหวะ</h3>
   <table><thead><tr><th></th><th>2 จังหวะ</th><th>4 จังหวะ</th></tr></thead><tbody>
   <tr><td>ระเบิด 1 ครั้งต่อ</td><td>1 รอบ</td><td>2 รอบ</td></tr><tr><td>เปิดปิดทางไอดี</td><td>ลูกสูบ</td><td>วาล์ว</td></tr>

@@ -1,6 +1,7 @@
 import { THREE, res, studio, paint, setAccent, highlight, partOf, clamp, mix } from './kit.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { TRADES, ready, store } from './curriculum.js';
+import { lesson } from './lesson.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main'), load = $('#load'), trade = document.body.dataset.trade;
@@ -11,8 +12,6 @@ const I = {
 };
 const TABS = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']];
 
-/** โหลดไฟล์บทเมื่อเปิดบทนั้น */
-const lesson = (t, id) => import(`./lessons/${t}-${id}.js`).then(m => m.default);
 
 /* ---------- ฉาก 3 มิติ ---------- */
 let gl = null, cam, orbit, scene, floor, sun, current = null, built = {};
@@ -109,19 +108,20 @@ function portrait(B) {
 function partShot(B, id) {
   const key = B.key + '/' + id;
   return portraits[key] ??= shoot(156, 124, c => {
-    const back = [], bb = new THREE.Box3(), tmp = new THREE.Box3(), fv = floor.visible;
+    const back = [], hid = [], bb = new THREE.Box3(), tmp = new THREE.Box3(), fv = floor.visible;
     B.root.traverse(o => {
       if (!o.isMesh && !o.isSprite) return;
       const host = o.userData.hull ? o.parent : o;
       const mine = partOf(host) === id && !o.userData.fx && !o.isSprite;
       back.push([o, o.layers.mask]);
+      if (mine) for (let p = o; p && p !== B.root; p = p.parent) if (!p.visible) { p.visible = true; hid.push(p); }   // ชิ้นที่ซ่อนอยู่ในมุมมองอื่นก็ต้องมีรูป
       o.layers.set(mine ? 0 : 5);
       if (mine && o === host) { if (!o.isInstancedMesh) o.geometry.computeBoundingBox(); bb.union(tmp.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }
     });
     floor.visible = false;
     const s = bb.getBoundingSphere(new THREE.Sphere()), dir = new THREE.Vector3(...B.L.view.from).sub(new THREE.Vector3(...B.L.view.at)).normalize().add(new THREE.Vector3(.25, .12, 0)).normalize();
     c.position.copy(s.center).addScaledVector(dir, s.radius / Math.sin(14 * Math.PI / 180) * .98); c.lookAt(s.center);
-    return () => { back.forEach(([o, m]) => o.layers.mask = m); floor.visible = fv; };
+    return () => { back.forEach(([o, m]) => o.layers.mask = m); hid.forEach(o => o.visible = false); floor.visible = fv; };
   });
 }
 
@@ -246,6 +246,7 @@ function mark(id) {
 function pick(id, scroll) {
   const off = ui.part === id && ui.tab === 'parts';
   if (ui.tab !== 'parts') tab('parts');
+  const p = ui.L.parts.find(p => p.id === id); if (!off && p.show) { Object.assign(ui.st, p.show); sync(); }   // show: สลับไปมุมมองที่เห็นชิ้นนี้
   mark(off ? null : id);
   $$('[data-p]').forEach(b => { const on = b.dataset.p === ui.part; b.setAttribute('aria-pressed', on); if (on && scroll && innerWidth > 960) b.scrollIntoView({ block: 'center' }); });
 }
@@ -337,8 +338,9 @@ function tapToPick(el) {
     p0 = [e.clientX, e.clientY];
     const D = ui.B.m.drag; if (!D) return;
     // นิ้วใหญ่กว่าชิ้นเล็ก จึงลองจุดรอบ ๆ ด้วย
-    for (const [x, y] of e.pointerType === 'touch' ? [[0, 0], [0, -14], [14, 0], [-14, 0], [0, 14]] : [[0, 0]]) {
-      const id = partAt(p0[0] + x, p0[1] + y);
+    const near = D.grab ?? (e.pointerType === 'touch' ? 14 : 0);   // grab: ระยะพลาดที่ยอมให้ เป็นพิกเซล
+    for (const [x, y] of near ? [[0, 0], [0, -.5], [.5, 0], [-.5, 0], [0, .5], [0, -1], [1, 0], [-1, 0], [0, 1]] : [[0, 0]]) {
+      const id = partAt(p0[0] + x * near, p0[1] + y * near);
       if (id && D.can(id)) { held = { id, D, pid: e.pointerId }; orbit.enabled = false; $('.hint').style.opacity = 0; break; }
     }
   };

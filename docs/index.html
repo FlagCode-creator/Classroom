@@ -287,6 +287,7 @@ a.scard:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 18px
 footer{position:relative;background:linear-gradient(135deg,#3a1517,#4c1d3d 60%,#2e1a52);color:#eadbe5;font-size:14px}
 footer::before{content:"";display:block;height:5px;background:var(--rainbow)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-block:34px}
+footer .hits b{display:inline;font-size:15px}
 footer b{font-family:var(--head);font-weight:500;font-size:17px;color:#fff;display:block}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -311,8 +312,10 @@ footer b{font-family:var(--head);font-weight:500;font-size:17px;color:#fff;displ
  <div class="wrap">
   <span><b>ห้องเรียนครูแฟลก</b>แผนกวิชาสามัญสัมพันธ์</span>
   <span>วิทยาลัยเสริมทักษะพระภิกษุ สามเณร · ภาคเรียนที่ 2/2569</span>
+  <span class="hits" data-hits hidden></span>
  </div>
 </footer>
+<script src="hits.js" data-site="classroom" defer></script>
 
 <script>
 {
