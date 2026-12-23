@@ -1,9 +1,10 @@
 """Render student worksheets (never answer keys) to WebP pages, one PDF each, and the sheets.js manifest.
 
 Run docx2pdf.ps1 first (math .docx -> build/pdf/), then:  python build_sheets.py
+One course only (the others stay as they are):  python build_sheets.py 20000-1402
 Output: ../docs/sheets/<code>/<id>-<page>.webp, ../docs/pdf/<code>/<id>.pdf and ../docs/sheets.js
 """
-import glob, io, json, os, re, shutil
+import glob, io, json, os, re, shutil, sys
 import pymupdf
 from PIL import Image
 
@@ -46,17 +47,28 @@ def first_text(doc, n=2):
     return ' '.join(lines[:n])
 
 def stat_title(doc):
-    line = next(l for l in doc[0].get_text().split('\n') if 'ใบงานที่' in l)
-    m = re.search(r'ใบงานที่\s*(\d+)\s*เรื่อง\s*(.+)', line)
+    text = doc[0].get_text()                      # 'ใบงานที่ 1 เรื่อง X' on one line, or number and name on two lines
+    m = re.search(r'ใบงานที่\s*(\d+)\s*(?:เรื่อง)?\s*(\S.*)', text)
     return f'ใบงานที่ {m[1]} {m[2].strip()}'
 
+def numbered(code):
+    return singles(os.path.join(HERE, 'pdf', code, 'ใบงานที่*.pdf'),
+                   r'ใบงานที่(\d+)-(.+)\.pdf', lambda m, d: f'ใบงานที่ {int(m[1])} {m[2]}')
+
+def stat_sheets():
+    """Sheets 1, 2, 3, 5 are the teacher's own PDFs; the others are pages of the teacher's lesson plans, kept in build/pdf/30000-1401."""
+    dirs = (os.path.join(TERM, 'คณิตสถิติ บูรณาการสวนพฤกษศาสตร์', 'แผนการสอนคณิตศาสตร์และสถิติเพื่องานอาชีพ ปวส'),
+            os.path.join(HERE, 'pdf', '30000-1401'))
+    items = [x for d in dirs for x in singles(os.path.join(d, 'ใบงานที่ *.pdf'), r'ใบงานที่ (\d+)\.pdf', lambda m, d: stat_title(d))]
+    return sorted(items, key=lambda x: int(x['id']))
+
 COURSES = {
-    '20000-1401': singles(os.path.join(HERE, 'pdf', '20000-1401', 'ใบงานที่*.pdf'),
-                          r'ใบงานที่(\d+)-(.+)\.pdf', lambda m, d: f'ใบงานที่ {int(m[1])} {m[2]}'),
-    '30000-1407': singles(os.path.join(HERE, 'pdf', '30000-1407', 'ใบงานที่*.pdf'),
-                          r'ใบงานที่(\d+)-(.+)\.pdf', lambda m, d: f'ใบงานที่ {int(m[1])} {m[2]}'),
-    '30000-1401': singles(os.path.join(TERM, 'คณิตสถิติ บูรณาการสวนพฤกษศาสตร์', 'แผนการสอนคณิตศาสตร์และสถิติเพื่องานอาชีพ ปวส', 'ใบงานที่ *.pdf'),
-                          r'ใบงานที่ (\d+)\.pdf', lambda m, d: stat_title(d)),
+    '20000-1401': numbered('20000-1401'),
+    '20000-1402': numbered('20000-1402'),
+    '20000-1302': numbered('20000-1302'),
+    '30000-1407': numbered('30000-1407'),
+    '30000-1401': stat_sheets(),
+    '30000-1301': numbered('30000-1301'),
     '20001-1003': booklet(os.path.join(TERM, 'แผนการสอนธุรกิจเบื้องต้น ปวช', 'ใบงาน', 'ใบงาน-ธุรกิจเบื้องต้น-2-2569.pdf')),
     '30000-1315': booklet(os.path.join(TERM, 'แผนการสอนการวิจัยเบื้องต้นเพื่องานอาชีพ ปวส', 'ใบงาน', 'ใบงาน-การวิจัยเบื้องต้นเพื่องานอาชีพ-2-2569.pdf')),
 }
@@ -76,10 +88,16 @@ def save_pdf(pages, dst):
     out.save(dst, garbage=4, deflate=True)
     return os.path.getsize(dst)
 
-shutil.rmtree(OUT, ignore_errors=True)
-shutil.rmtree(PDF, ignore_errors=True)
+only = sys.argv[1:] or list(COURSES)
 manifest = {}
-for code, items in COURSES.items():
+if sys.argv[1:]:                                  # keep the other courses' entries
+    with open(os.path.join(SITE, 'sheets.js'), encoding='utf-8') as f:
+        manifest = json.loads(f.read().split('window.SHEETS = ', 1)[1].rstrip().rstrip(';'))
+for code in only:
+    items = COURSES[code]
+    assert items, f'no worksheet PDF for {code}'
+    shutil.rmtree(os.path.join(OUT, code), ignore_errors=True)
+    shutil.rmtree(os.path.join(PDF, code), ignore_errors=True)
     os.makedirs(os.path.join(OUT, code))
     os.makedirs(os.path.join(PDF, code))
     manifest[code] = []
@@ -92,5 +110,5 @@ for code, items in COURSES.items():
 
 with open(os.path.join(SITE, 'sheets.js'), 'w', encoding='utf-8') as f:
     f.write('/* สร้างอัตโนมัติจาก build/build_sheets.py — อย่าแก้ด้วยมือ */\nwindow.SHEETS = ')
-    json.dump(manifest, f, ensure_ascii=False, indent=1)
+    json.dump({c: manifest[c] for c in COURSES if c in manifest}, f, ensure_ascii=False, indent=1)
     f.write(';\n')
