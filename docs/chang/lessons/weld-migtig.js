@@ -1,6 +1,6 @@
 import { THREE, add, many, group, mat, clear, box, cyl, ring, lathe, coil, dots, tube, curve, D } from '../kit.js';
 import { pins, tile, wire, step, Q, K } from './elec-kit.js';
-import { arc, stick, strip, bottle, M } from './weld-kit.js';
+import { arc, stick, strip, tint, bottle, M } from './weld-kit.js';
 
 export const NAME = { stick: 'เชื่อมธูป (SMAW)', mig: 'MIG/MAG', tig: 'TIG' }, MAT = { st: 'เหล็กกล้า', ss: 'สเตนเลส', al: 'อะลูมิเนียม' };
 export const GAS = { stick: () => 'ไม่ใช้ถังแก๊ส', mig: m => ({ st: 'CO₂ หรือ Ar ผสม CO₂', ss: 'Ar ผสม CO₂ ราว 2%', al: 'Ar ล้วน' })[m], tig: () => 'Ar ล้วน' };
@@ -23,7 +23,7 @@ function build(root, st) {
   add(root, box(20.6, .4, 9, .05), M.steel(), { at: [0, -.7, -.4], part: 'table' }); const cu = mat(0xc87a4a, 'turned'), ds = (c, f) => mat(c, f, { side: THREE.DoubleSide }), black = mat(0x23272f, 'rubber');
   for (const k in PX) for (const z of [-.83, .83]) add(root, box(5.6, .5, 1.64, .03), M.cut(), { at: [PX[k], -.25, z], part: 'work' });
   const B = {}, A = {}, sign = {};
-  for (const k in PX) { const g = group(root, { at: [PX[k], 0, 0] }); B[k] = g; const b = strip(g, 2.7, { at: [-1.4, 0, 0], part: k + 'b', n: 200, pitch: k === 'tig' ? .3 : k === 'mig' ? .14 : .2, m: k === 'tig' ? mat(0xc3a877, 'steel') : undefined }); b.set(u => { const e = Math.min(1, u * 9); return k === 'tig' ? [.8 * e, .15 * e] : k === 'mig' ? [1 * e, .26 * e] : [1 * e, .24 * e]; }, u => Math.exp((u - 1) * 5)); A[k] = arc(root, { at: [PX[k], .05, 0], k: k === 'tig' ? .55 : .75, part: 'arc', n: k === 'tig' ? 2 : 36, reach: 11 }); sign[k] = tile(root, { at: [PX[k], .08, 3.05], w: 5.2, h: 1.1, d: .16, size: .46, text: NAME[k], part: k + 'n', lie: 1 }); }
+  for (const k in PX) { const g = group(root, { at: [PX[k], 0, 0] }); B[k] = g; const b = strip(g, 2.7, { at: [-1.4, 0, 0], part: k + 'b', n: 200, pitch: k === 'tig' ? .3 : k === 'mig' ? .14 : .2, m: k === 'tig' ? mat(0xc3a877, 'steel') : undefined }); b.set(u => { const e = Math.min(1, u * 9); return k === 'tig' ? [.8 * e, .15 * e] : k === 'mig' ? [1 * e, .26 * e] : [1 * e, .24 * e]; }, u => Math.exp((u - 1) * 5)); tint(g, 2.8, k === 'tig' ? .74 : .94, { at: [-1.4, 0, 0], d: k === 'mig' ? .4 : .5 }); A[k] = arc(root, { at: [PX[k], .05, 0], k: k === 'tig' ? .55 : .75, part: 'arc', n: k === 'tig' ? 2 : 36, reach: 11 }); sign[k] = tile(root, { at: [PX[k], .08, 3.05], w: 5.2, h: 1.1, d: .16, size: .46, text: NAME[k], part: k + 'n', lie: 1 }); }
   const sl = strip(B.stick, 2.1, { at: [-1.7, .02, 0], m: M.slag(), part: 'slag', n: 120 }); sl.set(u => { const e = Math.min(1, u * 9, (1 - u) * 4 + .3); return [1.12 * e, .32 * e]; });
   // เชื่อมธูป
   const S = stick(B.stick, { d: .3, len: 4.1, k: .8, tail: [[3.7, -.4, -.8], [4.2, -2.2, -2.4]], cable: 'holder' }); S.g.position.set(0, .32, 0); S.g.rotation.z = -.22;

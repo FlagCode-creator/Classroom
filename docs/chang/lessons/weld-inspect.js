@@ -1,6 +1,6 @@
-import { THREE, add, group, mat, box, cyl, ball, slab, poly, ring, clear } from '../kit.js';
+import { THREE, add, group, mat, box, cyl, ball, slab, poly } from '../kit.js';
 import { pins, swap, tile, step, screen, ink, Q, K } from './elec-kit.js';
-import { strip, M } from './weld-kit.js';
+import { strip, tint, magnifier, M } from './weld-kit.js';
 
 /* ภาพตัด: 1 หน่วย = 2.8 มม. แผ่นหนา 6 มม. */
 export const FLAW = {
@@ -35,7 +35,7 @@ function build(root, st) {
     const s = shape(k), n = k === 'under' ? [[1.75, 0], [1.86, -.3], [2.06, -.34], [2.25, 0]] : [];
     for (const q of [-1, 1]) { const P = [[.02, -2.1], [.02, 0], ...n, [5.4, 0], [5.4, -2.1]].map(([x, y]) => [x * q, y]); add(g, slab(poly(q < 0 ? P.reverse() : P), D, 0, .015), steel, { part: 'base' }); }
     const y0 = k === 'shallow' ? -1.55 : -2.12; add(g, slab(poly([[-2.3, 0], [2.3, 0], [.85, y0], [-.85, y0]]), .04, .02, 0), hazM, { part: 'haz', hull: false });
-    add(g, slab(poly(s.poly), .1, .05, .01), weldM, { part: 'bead' }); const b = strip(g, D - .05, { at: [0, 0, -D / 2], rot: [0, Math.PI / 2, 0], n: 260, pitch: .42 }); b.set(() => [s.W * 2, s.H]);
+    add(g, slab(poly(s.poly), .1, .05, .01), weldM, { part: 'bead' }); const b = strip(g, D - .05, { at: [0, 0, -D / 2], rot: [0, Math.PI / 2, 0], n: 260, pitch: .42 }); b.set(() => [s.W * 2, s.H]); tint(g, D, s.W * 2 - .06, { at: [0, 0, -D / 2], rot: [0, Math.PI / 2, 0], d: 1 });
     const F = group(g, { part: 'flaw' });
     if (k === 'pore') { for (const [x, y, r] of PORES) add(F, cyl(r, .03), dark, { at: [x, y, .06], rot: [Math.PI / 2, 0, 0], hull: false }); for (let i = 0; i < 9; i++) add(F, ball(.1 + i % 3 * .03, 12), dark, { at: [Math.sin(i * 2.7) * .8, .5 - Math.sin(i * 2.7) ** 2 * .36, -.6 - i * .68], hull: false }); }
     if (k === 'shallow') add(F, box(.07, .86, .03, .005), dark, { at: [0, -1.67, .06], hull: false }); if (k === 'slag') for (const [x, y, a] of [[-.5, -.95, .9], [.42, -.62, -.8]]) { const o = add(F, cyl(.17, .03), M.slag(), { at: [x, y, .06], rot: [Math.PI / 2, 0, 0], hull: false }); o.scale.set(.7, 1, 1.9); o.rotation.y = a; }
@@ -46,7 +46,7 @@ function build(root, st) {
   const cover = group(root); for (const q of [-1, 1]) add(cover, box(5.4, 2.12, .08, .01), M.steel(), { at: [q * 2.71, -1.06, .13], part: 'base' }); add(cover, box(5.2, 1.05, .1, .02), M.steel(), { at: [0, .5, .13], part: 'base' });
   const flaw = group(root, { part: 'flaw' }), dye = group(root), VT = group(root, { part: 'lens' }), GA = group(root, { part: 'gauge' });
   // แว่นขยาย
-  add(VT, ring(1.35, 1.14, .24), M.brass(), { at: [0, 2.3, -1.6], rot: [-1.05, 0, 0] }); add(VT, cyl(1.16, .05), clear(0xcfe8ff, .26), { at: [0, 2.3, -1.6], rot: [-1.05 + Math.PI / 2, 0, 0], hull: false }); add(VT, cyl(.17, 2.4), mat(0x5a3420, 'wood'), { at: [2.1, 1.75, -.6], rot: [.52, 0, 1.06] });
+  magnifier(VT, { at: [0, 2.3, -1.6], rot: [-1.05, 0, 0] });
   // เกจวัด
   add(GA, slab(poly([[-3.4, .02], [-2, .02], [-2, .75], [2, .75], [2, .02], [3.4, .02], [3.4, 2.4], [-3.4, 2.4]]), .16, 0), mat(0xd3d9df, 'brushed'), { at: [0, .02, -1.5] }); const probe = group(GA, { at: [0, 0, -1.38] }); add(probe, slab(poly([[-.16, 0], [0, -.2], [.16, 0], [.16, 2.9], [-.16, 2.9]]), .1, 0), mat(0xd6a748, 'steel')); const gs = tile(GA, { at: [2.2, 1.7, -1.4], w: 2, h: .66, d: .05, text: '', size: .38 });
   // น้ำยาแทรกซึม: พื้นขาวกับรอยแดง

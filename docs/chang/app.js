@@ -324,7 +324,7 @@ function resize() {
 const watch = new ResizeObserver(resize);
 
 /* แตะโมเดล: บางชิ้นสั่งงานได้ เช่น สวิตช์ นอกนั้นเปิดคำอธิบาย
-   ลากชิ้นส่วน: บทที่ build คืน drag { through, can(id), start(id), move(จุด), end(near) } ลากได้ ลากที่อื่นยังหมุนกล้อง */
+   ลากชิ้นส่วน: บทที่ build คืน drag { through, can(id), start(id), move(จุด, ทิศกล้อง), end(near) } ลากได้ ลากที่อื่นยังหมุนกล้อง */
 const ray = new THREE.Raycaster();
 function tapToPick(el) {
   let p0 = null, held = null;
@@ -353,7 +353,7 @@ function tapToPick(el) {
     }
     aim(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0));   // ยกชิ้นให้พ้นปลายนิ้ว
     plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(hand), held.D.through);
-    if (ray.ray.intersectPlane(plane, hand)) held.D.move(hand);
+    if (ray.ray.intersectPlane(plane, hand)) held.D.move(hand, plane.normal);
   };
   el.onpointercancel = () => { if (held?.on) held.D.end(null); free(); };
   el.onpointerup = e => {
@@ -389,7 +389,7 @@ function layoutTags(snap) {
     if (g.side == null || moved && Math.abs(g.ax - W / 2) > 24) g.side = g.ax < W / 2 ? 0 : 1;
     cols[g.side].push(g);
   }
-  const gap = small ? 22 : 32, top = small ? 54 : 76, bot = H - (small ? 58 : 66), pad = small ? 6 : 14;
+  const gap = Math.max(small ? 22 : 32, (ui.tags.find(g => g.h)?.h || 0) + 2), top = small ? 54 : 76, bot = H - (small ? 58 : 66), pad = small ? 6 : 14;
   // ข้างที่แน่นเกินไป ย้ายป้ายที่อยู่ใกล้กลางที่สุดไปอีกข้าง
   const cap = Math.min(6, Math.max(1, Math.floor((bot - top) / gap) + 1));
   for (const s of [0, 1]) while (cols[s].length > cap && cols[1 - s].length < cap) { cols[s].sort((a, b) => Math.abs(a.ax - W / 2) - Math.abs(b.ax - W / 2)); const g = cols[s].shift(); g.side = 1 - s; cols[1 - s].push(g); }

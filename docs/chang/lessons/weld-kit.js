@@ -1,6 +1,6 @@
 /* ของที่บทช่างเชื่อมใช้ร่วมกัน: แบบจำลองแนวเชื่อม เครื่องเชื่อม คีมจับลวด ประกายอาร์ก ผิวแนวเชื่อม
    ค่ากระแสและเกณฑ์ทั้งหมดเป็นค่าตัวอย่างสำหรับสอน ใช้งานจริงดูข้างกล่องลวดและให้ครูช่างเชื่อมตรวจ */
-import { THREE, add, many, group, mat, box, cyl, ball, lathe, rbox, slab, rect, dots, glow, clamp } from '../kit.js';
+import { THREE, add, many, group, mat, box, cyl, ball, lathe, rbox, ring, slab, rect, dots, glow, clear, sheen, clamp } from '../kit.js';
 import { wire, tile } from './elec-kit.js';
 
 /* ---------- แบบจำลองแนวเชื่อม SMAW อย่างง่าย ---------- */
@@ -34,20 +34,57 @@ export function weld({ a, d, gap, v, tilt, t }) {
 export const grade = cells => { const c = cells.filter(Boolean); return c.length ? Math.round(c.filter(x => !x.bad.length).length / c.length * 100) : 0; };
 
 /* ---------- โมเดล ---------- */
-export const M = { steel: () => mat(0x8d96a1, 'brushed'), cut: () => mat(0xb4bdc7, 'cut'), bead: () => mat(0xaab2ba, 'steel'), slag: () => mat(0x3d3633, 'cast'), flux: () => mat(0xa99a86, 'paper'), leather: () => mat(0xb8803f, 'rubber'), brass: () => mat(0xd6a748, 'steel') };
-/** ผิวแนวเชื่อมตามแกน x กึ่งกลางที่จุดกำเนิด; set(f, hot) f(0–1) → [กว้าง, สูง] hot(0–1) → ความร้อนแดง 0–1 */
-export function strip(parent, len, { part = 'bead', at, rot, m = M.bead(), n = 420, pitch = .24 } = {}) {
-  const J = 10, geo = new THREE.BufferGeometry(), P = new Float32Array((n + 1) * (J + 1) * 3), C = new Float32Array(P.length), ix = [], g = group(parent, { at, rot, part });
+export const M = { steel: () => mat(0x8d96a1, 'brushed'), mill: () => mat(0x8b98a6, 'brushed'), cut: () => mat(0xb4bdc7, 'cut'), bead: () => mat(0xaab2ba, 'steel'), slag: () => mat(0x3d3633, 'cast'), flux: () => mat(0xa99a86, 'paper'), leather: () => mat(0xb8803f, 'rubber'), brass: () => mat(0xd6a748, 'steel') };
+/** กรอบอ้างอิงบนเส้นทาง: p จุด t ทิศเดิน n ทิศออกจากผิว b = t × n (ด้านหน้า) */
+export const frameOf = ({ p, t, n }) => { const V = a => new THREE.Vector3(...a), T = V(t).normalize(), N = V(n).normalize(); return { p: V(p), t: T, n: N, b: new THREE.Vector3().crossVectors(T, N) }; };
+/** เกล็ดแนวเชื่อม: เดินตรงเป็นพระจันทร์เสี้ยว ส่ายซิกแซกเป็นคลื่นเฉียง ส่ายวงเดือนโค้งลึก */
+export const WEAVE = { str: v => v * v * 1.1, zig: v => 1.5 * Math.abs(((v + 1) % 2) - 1) * Math.sign(v || 1), moon: v => v * v * 2.3 };
+/** ผิวแนวเชื่อมตามแกน x กึ่งกลางที่จุดกำเนิด หรือตาม path(0–1) → { p, t, n }
+    set(f, hot, weave) f(0–1) → [กว้าง, สูง, ฐาน] hot(0–1) → ความร้อนแดง 0–1; ปลายทั้งสองปิดทึบเมื่อใช้ path */
+export function strip(parent, len, { part = 'bead', at, rot, m = M.bead(), n = 420, pitch = .24, path } = {}) {
+  const J = 10, F = path && Array.from({ length: n + 1 }, (_, i) => frameOf(path(i / n))), geo = new THREE.BufferGeometry(), P = new Float32Array((n + 1) * (J + 1) * 3), C = new Float32Array(P.length), ix = [], g = group(parent, { at, rot, part });
   for (let i = 1; i <= n; i++) for (let j = 1; j <= J; j++) { const o = i * (J + 1) + j, q = o - J - 1; ix.push(q - 1, q, o - 1, o - 1, q, o); }
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.setIndex(ix);
   const body = add(g, geo, m, { hull: false }), heat = add(g, geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { hull: false, shadow: false });
   body.frustumCulled = heat.frustumCulled = false; heat.raycast = () => {};
   return {
-    g, body, set(f, hot = () => 0) {
-      for (let i = 0; i <= n; i++) { const u = i / n, x = (u - .5) * len, [w, h] = f(u), T = clamp(hot(u)); for (let j = 0; j <= J; j++) { const v = j / J * 2 - 1, o = (i * (J + 1) + j) * 3, e = 1 - v * v, r = 1 + .075 * Math.sin((x / pitch + v * v * 1.1) * Math.PI * 2) * Math.sqrt(e); P[o] = x; P[o + 1] = w ? h * e * r - .015 * v * v : -.06; P[o + 2] = v * w / 2; C[o] = T; C[o + 1] = T * T * .62; C[o + 2] = T ** 5 * .5; } }
+    g, body, set(f, hot = () => 0, weave = 'str') {
+      const ph = WEAVE[weave], pt = weave === 'str' ? pitch : pitch * 1.4;
+      for (let i = 0; i <= n; i++) { const u = i / n, x = (u - .5) * len, [w0, h, base = 0] = f(u), w = F && (!i || i === n) ? 0 : w0, T = clamp(hot(u)), q = F?.[i]; for (let j = 0; j <= J; j++) { const v = j / J * 2 - 1, o = (i * (J + 1) + j) * 3, e = 1 - v * v, s = x / pt + ph(v), k = s - Math.floor(s), r = Math.sqrt(e) * (k < .7 ? k / .7 : (1 - k) / .3) - .5, y = w ? base + h * e * (1 + .1 * r) + .022 * r * Math.sqrt(e) - .015 * v * v : base < 0 ? base - .3 : -.06, z = v * w / 2; if (q) { P[o] = q.p.x + q.b.x * z + q.n.x * y; P[o + 1] = q.p.y + q.b.y * z + q.n.y * y; P[o + 2] = q.p.z + q.b.z * z + q.n.z * y; } else { P[o] = x; P[o + 1] = y; P[o + 2] = z; } C[o] = T; C[o + 1] = T * T * .62; C[o + 2] = T ** 5 * .5; } }
       geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
     }
   };
+}
+/** แถบสีบนผิวแผ่นสองข้างแนว: toe จุดเริ่ม [b, n] และ dir ทิศตามผิว ซ้าย-ขวา ในกรอบของ path
+    set(f) f(0–1) → [ระยะเผื่อ, กว้าง, ความเข้ม]; bands = [[ตำแหน่ง 0–1, สี, ทึบ], …] */
+export function flank(parent, path, { toe, dir, bands, m, n = 150, lift = .008, part }) {
+  const F = Array.from({ length: n + 1 }, (_, i) => frameOf(path(i / n))), K = bands.length, P = new Float32Array((n + 1) * K * 6), C = new Float32Array((n + 1) * K * 8), ix = [], geo = new THREE.BufferGeometry(), col = bands.map(b => new THREE.Color(b[1]));
+  for (let i = 1; i <= n; i++) for (const s of [0, 1]) for (let j = 1; j < K; j++) { const o = (i * 2 + s) * K + j, q = o - K * 2; s ? ix.push(q - 1, q, o - 1, o - 1, q, o) : ix.push(q, q - 1, o, o, q - 1, o - 1); }
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 4)); geo.setIndex(ix);
+  const o = add(parent, geo, m ?? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, metalness: .55, roughness: .38, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { hull: false, shadow: false, part }); o.frustumCulled = false; if (!part) o.raycast = () => {};
+  return { o, set(f) {
+    for (let i = 0; i <= n; i++) { const [gap, w, a] = f(i / n), q = F[i]; for (const s of [0, 1]) for (let j = 0; j < K; j++) { const [db, dn] = dir[s], l = gap + w * bands[j][0], g = s ? 1 : -1, b = toe[s][0] + db * l - dn * g * lift, y = toe[s][1] + dn * l + db * g * lift, k = (i * 2 + s) * K + j, c = col[j]; for (const [e, ax] of ['x', 'y', 'z'].entries()) P[k * 3 + e] = q.p[ax] + q.b[ax] * b + q.n[ax] * y; C[k * 4] = c.r; C[k * 4 + 1] = c.g; C[k * 4 + 2] = c.b; C[k * 4 + 3] = bands[j][2] * a; } }
+    geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
+  } };
+}
+/** สีออกไซด์จากความร้อนบนผิวเหล็ก จากขอบแนวออกไป */
+export const OXIDE = [[0, 0x3b414c, .9], [.16, 0x44506a, .85], [.34, 0x2e62b4, .8], [.52, 0x7a4aa0, .62], [.72, 0xc08a34, .5], [1, 0xd8b765, 0]];
+/** สีความร้อนอยู่นิ่งสองข้างแนวตรงยาว len กว้าง w บนผิวราบ; วางตำแหน่งเดียวกับ strip */
+export function tint(parent, len, w, { at, rot, d = .45 } = {}) {
+  flank(group(parent, { at, rot }), u => ({ p: [(u - .5) * len, 0, 0], t: [1, 0, 0], n: [0, 1, 0] }), { toe: [[-w / 2, 0], [w / 2, 0]], dir: [[-1, 0], [1, 0]], bands: OXIDE }).set(u => [0, d, Math.min(1, u * 12, (1 - u) * 12)]);
+}
+/** สายเชื่อมที่ขยับตามหัวเชื่อม; คืน set([จุดในพิกัด parent, …]) */
+export function cable(parent, { r = .19, part = 'holder', color = 0x24272e } = {}) {
+  const tube = p => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'centripetal'), 56, r, 10), geo = tube([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), m = add(parent, geo, mat(color, 'rubber'), { part, hull: false }); m.frustumCulled = false; m.raycast = () => {};
+  return p => { const g = tube(p); for (const k of ['position', 'normal']) { geo.attributes[k].copy(g.attributes[k]); geo.attributes[k].needsUpdate = true; } g.dispose(); };
+}
+/** แว่นขยายมือถือ กรอบอยู่ในระนาบ xy กึ่งกลางเลนส์ที่จุดกำเนิด ด้ามต่อจากขอบไปทางขวาล่าง */
+export function magnifier(parent, { at, rot, r = 1.2, a = -.62 } = {}) {
+  const g = group(parent, { at, rot }), br = M.brass(), H = group(g, { rot: [0, 0, a - Math.PI / 2] }), y = r + .16;   // H: แกน y ชี้ออกจากกลางเลนส์ตามแนวด้าม
+  add(g, ring(r + .2, r, .3), br); for (const z of [-.16, .16]) add(g, ring(r + .24, r + .06, .06), br, { at: [0, 0, z], hull: false });
+  const lens = lathe([[0, -.16], [r * .5, -.125], [r * .8, -.07], [r, 0], [r * .8, .07], [r * .5, .125], [0, .16]], 48); add(g, lens, clear(0xcfe8ff, .16), { rot: [Math.PI / 2, 0, 0], hull: false, shadow: false }); { const s = sheen(); s.envMapIntensity = .55; add(g, lens, s, { rot: [Math.PI / 2, 0, 0], hull: false, shadow: false }); }
+  add(H, lathe([[0, 0], [.13, 0], [.13, .3], [.22, .36], [.22, .5], [.16, .55], [.16, .72], [.24, .78], [.24, .9], [0, .9]]), br, { at: [0, y, 0] });
+  add(H, lathe([[0, 0], [.2, 0], [.25, .25], [.21, .7], [.27, 1.5], [.24, 2.1], [.13, 2.3], [0, 2.32]]), mat(0x6b3d22, 'wood'), { at: [0, y + .88, 0] }); add(H, cyl(.15, .08), br, { at: [0, y + 3.2, 0], hull: false }); return g;
 }
 /** ประกายอาร์กที่จุด at; set(เวลา, แรง 0–1.4, ความยาวอาร์ก, สะเก็ด 0–1) */
 export function arc(parent, { at = [0, 0, 0], k = 1, part = 'arc', n = 46, reach = 9 } = {}) {

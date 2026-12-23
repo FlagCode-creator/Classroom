@@ -1,6 +1,6 @@
 import { THREE, add, group, mat, box, cyl, slab, poly, tube, curve, dots, clear, D } from '../kit.js';
 import { pins, wire, flow, tile, step, Q, K } from './elec-kit.js';
-import { arc, stick, machine, clampOn, strip, M } from './weld-kit.js';
+import { arc, stick, machine, clampOn, strip, tint, M } from './weld-kit.js';
 
 export const HEAT = { ep: ['ลวดเป็นบวก (DCEP)', 'ซึมลึก'], en: ['ลวดเป็นลบ (DCEN)', 'ซึมตื้น ลวดละลายไว'], ac: ['กระแสสลับ (AC)', 'ซึมปานกลาง'] };
 /** แรงดันและกระแสตามท่าของลวด; สายดินไม่ต่อ = ไม่ครบวงจร */
@@ -17,7 +17,7 @@ function build(root, st) {
   add(A, box(17, .3, 9, .04), mat(0xb9bec4, 'cast'), { at: [0, -.15, 0] });
   const mc = machine(A, { at: [-5, 0, -1], k: 1.05 });
   add(A, box(6.4, .3, 3.6), M.steel(), { at: [3, .75, .2], part: 'work' }); for (const x of [.2, 5.8]) for (const z of [-1.3, 1.7]) add(A, box(.3, .6, .3), mat(0x3a4250, 'powder'), { at: [x, .3, z], part: 'work' });
-  for (const z of [-.55, .95]) add(A, box(4.4, .28, 1.46), M.cut(), { at: [2.6, 1.04, z], part: 'work' }); const old = strip(A, 1.7, { at: [1.3, 1.18, .2], part: 'work', n: 120, pitch: .13 }); old.set(() => [.5, .14]);
+  for (const z of [-.55, .95]) add(A, box(4.4, .28, 1.46), M.cut(), { at: [2.6, 1.04, z], part: 'work' }); const old = strip(A, 1.7, { at: [1.3, 1.18, .2], part: 'work', n: 120, pitch: .13 }); old.set(() => [.5, .14]); tint(A, 1.8, .46, { at: [1.3, 1.18, .2], d: .3 });
   const s = stick(A, { d: .13, len: 3.2, k: .8, cable: 'holder', tail: null }); s.g.rotation.z = -.22;
   clampOn(A, { at: [6.15, .78, .3], k: .62 });
   const hot = wire(A, [mc.plus, [mc.plus[0], .16, 2.2], [mc.plus[0] + .4, .16, 3], [5.4, .16, 3], [7.6, .16, 3], [7.6, 3.8, 2.2], [6.2, 4.2, .4], [5.35, 3.6, .2]], 0xb8322a, { r: .15, part: 'lead', bend: .9 }), cold = wire(A, [mc.minus, [mc.minus[0], .16, 1.7], [-2.4, .16, 1.7], [-2.4, .16, -2.6], [7.6, .16, -2.6], [7.9, .78, .3], [7.4, .78, .3]], 0x24272e, { r: .15, part: 'back', bend: .8 });
