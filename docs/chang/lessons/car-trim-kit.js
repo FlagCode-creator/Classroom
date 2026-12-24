@@ -6,15 +6,15 @@ import { around } from './chassis-kit.js';
 /** กล่องขอบคม 12 สามเหลี่ยม ชิ้นเล็กจนไม่เห็นขอบมน */
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const H = Math.PI / 2, FX = -4.3, RX = 3.45, EX = -4.15, CY = 1.5;
-const F = (px, w = 700) => `${w} ${px}px Kanit, "IBM Plex Sans Thai", sans-serif`;
+export const F = (px, w = 700) => `${w} ${px}px Kanit, "IBM Plex Sans Thai", sans-serif`;
 /** สติกเกอร์: แผ่นภาพพื้นใส หันหน้า +z */
-function decal(g, w, h, draw, opt, res = 256) {
+export function decal(g, w, h, draw, opt, res = 256) {
   const { tex } = paint(Math.round(res * w / h), res, (c, a, b) => { c.textAlign = 'center'; c.textBaseline = 'middle'; draw(c, a, b); });
   return add(g, new THREE.PlaneGeometry(w, h), mat(0xffffff, 'plastic', { map: tex, transparent: true }), { hull: false, shadow: false, ...opt });
 }
-const word = (s, col, px = .8) => (c, w, h) => { c.fillStyle = col; let k = h * px; c.font = F(k); const m = c.measureText(s).width; if (m > w * .94) c.font = F(k *= w * .94 / m); c.fillText(s, w / 2, h * .54); };
+export const word = (s, col, px = .8) => (c, w, h) => { c.fillStyle = col; let k = h * px; c.font = F(k); const m = c.measureText(s).width; if (m > w * .94) c.font = F(k *= w * .94 / m); c.fillText(s, w / 2, h * .54); };
 const plate = (c, w, h) => { c.fillStyle = '#fbfaf4'; c.fillRect(0, 0, w, h); c.strokeStyle = '#20242c'; c.lineWidth = h * .05; c.strokeRect(h * .06, h * .06, w - h * .12, h * .88); c.fillStyle = '#20242c'; c.font = F(h * .5); c.fillText('ช่าง 2569', w / 2, h * .4); c.font = F(h * .22, 500); c.fillText('ห้องช่าง 3 มิติ', w / 2, h * .78); };
-const dial = (top, unit, n) => (c, w) => {
+export const dial = (top, unit, n) => (c, w) => {
   const m = w / 2; c.fillStyle = '#11151c'; c.beginPath(); c.arc(m, m, m * .97, 0, 7); c.fill(); c.strokeStyle = '#5fb4ff'; c.lineWidth = m * .05; c.stroke();
   c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.font = F(m * .22, 600);
   for (let i = 0; i <= n; i++) { const a = (140 + i / n * 260) * D, x = Math.cos(a), y = Math.sin(a); c.lineWidth = m * .035; c.beginPath(); c.moveTo(m + x * m * .86, m + y * m * .86); c.lineTo(m + x * m * .74, m + y * m * .74); c.stroke(); c.fillText(top / n * i, m + x * m * .55, m + y * m * .55); }

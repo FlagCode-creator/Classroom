@@ -1,25 +1,12 @@
 /* รถกระบะ 4 ประตูทั้งคัน แยกเป็นชิ้นใหญ่ได้ทุกชิ้น: หน้ารถชี้ไปทาง -x พื้นถนนอยู่ที่ y = 0 */
-import { THREE, D, add, many, group, mat, box, rbox, cyl, ball, lathe, slab, poly, rect, disc, holes, ring, gear, coil, curve, tube, bolts, crease, mix, clamp, fanBlades, ink, glow, sheen, fused } from '../kit.js';
+import { THREE, D, add, many, group, mat, box, rbox, cyl, ball, lathe, slab, poly, rect, disc, holes, ring, gear, coil, curve, tube, bolts, mix, clamp, fanBlades, ink, glow, sheen } from '../kit.js';
 import { metals, wholePiston, makeRod, webShape } from './engine-kit.js';
 import { makeWheel, makeDisc, around } from './chassis-kit.js';
 import { extras } from './car-trim-kit.js';
+import { sheet, bake, boxes } from './explode-kit.js';
 
 const brick = (w, h, d) => new THREE.BoxGeometry(w, h, d);   // ชิ้นเล็กจำนวนมาก ไม่ต้องลบขอบ
 const H = Math.PI / 2, FX = -4.3, RX = 3.45, ARCH = 1.2;   // เพลาหน้า เพลาหลัง รัศมีซุ้มล้อ
-/** แผ่นโค้งหนา d จากฟังก์ชันผิว P(u, v) */
-function sheet(P, nu, nv, d) {
-  const O = [], q = [], at = (i, j, k) => { const p = O[i * (nv + 1) + j]; return k ? p.map((v, n) => v + d[n]) : p; };
-  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) O.push(P(i / nu, j / nv));
-  const quad = (a, b, c, e) => q.push(a, b, c, a, c, e);
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)); quad(at(i, j, 1), at(i, j + 1, 1), at(i + 1, j + 1, 1), at(i + 1, j, 1)); }
-  for (let i = 0; i < nu; i++) { quad(at(i, 0, 1), at(i + 1, 0, 1), at(i + 1, 0), at(i, 0)); quad(at(i, nv), at(i + 1, nv), at(i + 1, nv, 1), at(i, nv, 1)); }
-  for (let j = 0; j < nv; j++) { quad(at(0, j), at(0, j + 1), at(0, j + 1, 1), at(0, j, 1)); quad(at(nu, j, 1), at(nu, j + 1, 1), at(nu, j + 1), at(nu, j)); }
-  // หันผิวออกด้านนอกเสมอ
-  const V = p => new THREE.Vector3(...p), m = nu >> 1, k = nv >> 1, a = V(at(m, k)), n = V(at(Math.min(m + 1, nu), k)).sub(a).cross(V(at(m, Math.min(k + 1, nv))).sub(a));
-  if (n.dot(V(d)) > 0) for (let i = 0; i < q.length; i += 3) [q[i + 1], q[i + 2]] = [q[i + 2], q[i + 1]];
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.flat(), 3));
-  return crease(g, 32);
-}
 /** ครึ่งความกว้างของตัวถังที่ตำแหน่ง x, y */
 const W = (x, y) => (y < 2.95 ? 2.3 - .1 * ((y - 2.15) / .8) ** 2 : 2.2 - (y - 2.95) * .27) - (x < -4.2 ? .05 * (x + 4.2) ** 2 : x > 5.2 ? .05 * (x - 5.2) ** 2 : 0);
 /** แนวขอบบนของแก้มและฝากระโปรง */
@@ -34,23 +21,6 @@ function side(s, xl, xr, yb, yt, { nu = 12, nv = 8, th = .1, inset = 0 } = {}) {
 /** แนวหน้ารถมองจากบน: t = -1 ถึง 1 จากขวารถไปซ้ายรถ */
 const nose = (t, k = 1) => { const a = t * H, s = Math.sin(a); return [-5.5 - k * Math.sqrt(Math.max(0, Math.cos(a))), 2.24 * Math.sign(s) * Math.abs(s) ** .75]; };
 const noseX = (z, k) => { const s = Math.min(1, (Math.abs(z) / 2.24) ** (4 / 3)); return -5.5 - k * (1 - s * s) ** .25; };
-
-/** รวมชิ้นย่อยที่วัสดุเดียวกันให้เหลือคำสั่งวาดเดียว รถทั้งคันจึงลื่นบนมือถือ */
-function bake(g) {
-  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), art = [];
-  g.traverse(o => { if (!o.isMesh) return; if (o.material.map) return art.push(o); const k = (o.material.userData.kind >= 0 ? 'fused' : o.material.uuid) + !!o.userData.ink; by.has(k) ? by.get(k).push(o) : by.set(k, [o]); });
-  const lots = [...by.values()].map(list => {
-    const jobs = list.flatMap(o => { const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, w = o.matrixWorld.clone().premultiply(inv); return o.isInstancedMesh ? Array.from({ length: o.count }, (_, i) => (o.getMatrixAt(i, m), [geo, w.clone().multiply(m), o.material])) : [[geo, w, o.material]]; });
-    const n = jobs.reduce((s, [q]) => s + q.attributes.position.count, 0) * 3, P = new Float32Array(n), N = new Float32Array(n), one = list[0].material.userData.kind >= 0, C = one && new Uint16Array(n / 3 * 4); let i = 0;
-    for (const [q, w, M] of jobs) { if (C) { const c = [M.color.r, M.color.g, M.color.b].map(x => Math.round(x * 65535)); c.push(M.userData.kind); for (let j = 0, a = i / 3 * 4; j < q.attributes.position.count; j++, a += 4) C.set(c, a); } const p = q.attributes.position, r = q.attributes.normal; nm.getNormalMatrix(w); for (let j = 0; j < p.count; j++, i += 3) { v.fromBufferAttribute(p, j).applyMatrix4(w).toArray(P, i); v.fromBufferAttribute(r, j).applyMatrix3(nm).normalize().toArray(N, i); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-    if (C) geo.setAttribute('aC', new THREE.BufferAttribute(C, 4, true));
-    return [geo, C ? fused() : list[0].material, { hull: !!list[0].userData.ink, shadow: list[0].castShadow }];
-  });
-  for (const o of art) { o.matrixWorld.clone().premultiply(inv).decompose(o.position, o.quaternion, o.scale); o.raycast = () => {}; }   // สติกเกอร์มีภาพของตัวเอง ไม่รวม
-  g.clear(); if (art.length) g.add(...art); ink.later = false; lots.forEach(l => add(g, ...l)); ink.later = true;
-  return g;
-}
 
 /** สร้างรถ คืนรายการชิ้น { id, grp, g, off, t0, box }; off = ระยะที่ชิ้นเลื่อนออกเมื่อแยกสุด, t0 = จังหวะที่เริ่มออก (0–1) */
 export function makeCar(car) {
@@ -209,8 +179,7 @@ export function makeCar(car) {
 
   ink.later = false;
   // กล่องครอบแต่ละชิ้นขณะประกอบ ใช้คำนวณขนาดภาพให้พอดีจอ
-  car.updateMatrixWorld(true);
-  for (const p of list) { p.box = new THREE.Box3().setFromObject(p.g); p.pull = new THREE.Vector3(); p.now = new THREE.Vector3(); }
+  boxes(car, list);
   // แสงไฟฟุ้งและลำแสง ติดไปกับชิ้นโคม
   const at = (id, p, col, k, set) => list.filter(q => q.id === id).forEach(q => { const o = glow(col); o.position.set(p[0], p[1], p[2] * q.s); o.scale.setScalar(k); o.userData.fx = true; o.visible = false; q.g.add(o); set.push(o); });
   const front = [], haz = []; for (const t of [.47, .63]) { const [x, z] = nose(t, .84); at('headlight', [x - .3, 2.27, z], 0xfff3d0, 1.15, front); } at('taillight', [6.7, 2.45, 1.95], 0xff3020, 1.5, front); at('headlight', [-5.75, 2.3, 2.15], 0xffa030, 1.2, haz); at('taillight', [6.7, 2.76, 2], 0xffa030, 1.1, haz); at('mirror', [-2.5, 3.1, 2.55], 0xffa030, .7, haz);
