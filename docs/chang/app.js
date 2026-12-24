@@ -467,6 +467,8 @@ async function route() {
   lessonPage(trade, L);
 }
 addEventListener('hashchange', route);
+// สำหรับหน้าต่างส่งความเห็น (help.js): แท็บและค่าที่ปรับไว้ตอนนี้
+window.changNow = () => ui && { tab: TABS.find(x => x[0] === ui.tab)?.[1], settings: ui.L.controls.filter(c => c.key).map(c => { const v = ui.st[c.key]; return `${c.label}: ${c.options ? c.options.find(o => o[0] === v)?.[1] ?? v : c.fmt ? c.fmt(v) : v}`; }).join(', ').replace(/<[^>]*>/g, '') };
 // สำหรับผู้ทำบทเรียน: คืนภาพย่อเป็น data URL
 window.changShot = async (t, id) => { const L = await lesson(t, id); initGL(); return portrait(model(t, L)); };
 
