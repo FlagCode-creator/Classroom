@@ -2,6 +2,8 @@ import { THREE, group, add, mat, clear, box, cyl, tube, curve, dots, clamp, pain
 import { codeBox } from './board-kit.js';
 import { esp, dht, rails, waves, ESP } from './mcu-kit.js';
 import { screen, ink, stream } from './show-kit.js';
+import { SLEEP, answer } from './lab-esp-kit.js';
+import { mine, idle, joined } from './lab-kit.js';
 
 export const PHASES = [['ตื่นและอ่านค่า', 40, .5], ['ต่อ Wi-Fi', 130, 2.5], ['ส่งข้อมูล', 190, .5]];
 export const AWAKE = 3.5;
@@ -12,6 +14,12 @@ export function life(st) {
 }
 /** ช่วงที่กำลังอยู่ จากเวลาในรอบ (0–1): สัดส่วนเวลาตื่นในภาพขยายให้เห็นชัด */
 export const phase = u => u < .12 ? 0 : u < .38 ? 1 : u < .5 ? 2 : 3;
+/** ห้องลองโค้ด: ช่วงหลับถูกย่อให้เหลือราว 3 วินาที แต่ไม่ข้ามช่วงตื่น; คืนตำแหน่งในรอบ (0–1) */
+function doze(st, dt) {
+  const S = st.sketch; if (!S) return .05; const z = S.nap, ms = z ? z.to - z.from : 0;
+  S.step(z ? Math.max(1, Math.min(dt * 1000 * (ms > 1e9 ? 1000 : Math.max(1, ms / 3000)), S.rest())) : dt * 1000);
+  const q = S.nap, h = S.http[S.http.length - 1]; return q ? .5 + .49 * Math.min(1, (S.time - q.from) / (q.to - q.from)) : S.wifi && !joined(st) ? .25 : h && S.time - h.t < 700 ? .44 : .05;
+}
 const CODE = st => ['#include "esp_sleep.h"', 'RTC_DATA_ATTR int count = 0;   // จำได้ข้ามการหลับ', '', 'void setup() {', '  count++;', '  float t = dht.readTemperature();', '  connectWiFi();', '  sendData(t, count);', ...(st.mode === 'awake' ? [`  delay(${st.every}000);        // ตื่นรอเฉย ๆ`, '  ESP.restart();'] : [`  esp_sleep_enable_timer_wakeup(${st.every}ULL * 1000000);`, st.mode === 'deep' ? '  esp_deep_sleep_start();' : '  esp_light_sleep_start();']), '}', 'void loop() {}   // ไม่เคยมาถึงบรรทัดนี้'], act = st => [[4, 5], [6], [7], st.mode === 'awake' ? [8] : [8, 9]][phase(st.u)];
 const span = d => d < 2 ? (d * 24).toFixed(0) + ' ชั่วโมง' : d < 60 ? d.toFixed(0) + ' วัน' : d < 730 ? (d / 30.4).toFixed(1) + ' เดือน' : (d / 365).toFixed(1) + ' ปี';
 
@@ -33,8 +41,10 @@ export default {
   view: { from: [1, 15, 29], at: [-1.6, 3.8, -1.6], size: [26, 18] },
   hint: 'ช่วงตื่นในภาพขยายให้ยาวกว่าจริง',
   state: { ...N }, build,
-  tick(st, dt) { if (!st.playing) return; st.u = (st.u + dt / 7) % 1; st.age += life(st).days * dt / 60; if (st.age > life(st).days) st.age = 0; },
-  live: st => { const p = phase(st.u); return `<b>${p < 3 ? PHASES[p][0] : st.mode === 'awake' ? 'ตื่นรอเฉย ๆ' : 'หลับ'} ${p < 3 ? PHASES[p][1] : life(st).idle} mA</b><span>แบตเตอรี่อยู่ได้ ${span(life(st).days)}</span>`; },
+  lab: { tasks: SLEEP, set: { mode: 'deep', board: 'bare', every: 600, u: 0, net: 'on' }, use: [{ type: 'seg', key: 'net', label: 'Wi-Fi', options: [['on', 'ปกติ'], ['off', 'ล่ม']] }],
+    io: st => ({ board: 'esp', wifi: () => st.net !== 'off', dht: p => p === 27 ? { t: 30, h: 60 } : null, http: q => answer(q.url) }) },
+  tick(st, dt) { if (!st.playing) return; if (mine(st)) { st.u = doze(st, dt); return; } st.u = (st.u + dt / 7) % 1; st.age += life(st).days * dt / 60; if (st.age > life(st).days) st.age = 0; },
+  live: st => { if (mine(st)) { const S = st.sketch, z = S?.nap; return S ? `<b>${z ? 'หลับ' : 'ตื่น'} รอบที่ ${S.boots}</b><span>${z ? z.to - z.from > 1e9 ? 'ไม่ได้ตั้งเวลาปลุก' : `หลับ ${((z.to - z.from) / 1000).toLocaleString()} วินาที` : S.wifi ? joined(st) ? 'ต่อ Wi-Fi แล้ว' : 'กำลังต่อ Wi-Fi' : 'กำลังทำงาน'}</span>` : idle; } const p = phase(st.u); return `<b>${p < 3 ? PHASES[p][0] : st.mode === 'awake' ? 'ตื่นรอเฉย ๆ' : 'หลับ'} ${p < 3 ? PHASES[p][1] : life(st).idle} mA</b><span>แบตเตอรี่อยู่ได้ ${span(life(st).days)}</span>`; },
   live_: { code: st => codeBox('โค้ดในบอร์ด', CODE(st), act(st)) },
   parts: [
     { id: 'battery', key: 1, name: 'แบตเตอรี่ 18650', en: '18650 cell', at: [1, 2.6, .4], text: 'ลิเธียม 3.7 โวลต์ ระดับสีเขียวคือพลังงานที่เหลือ' },

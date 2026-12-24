@@ -61,7 +61,7 @@ export default {
     { id: 'housing', key: 1, name: 'เสื้อจานจ่าย', en: 'Distributor housing', at: [1.7, .4, -1.2], text: 'รถรุ่นเก่าหมุนเสื้อนี้เพื่อตั้งไฟ รถใหม่ใช้กล่องคุมแทน' },
     { id: 'shaft', name: 'เพลาจานจ่าย', en: 'Distributor shaft', text: 'หมุนครึ่งหนึ่งของเพลาข้อเหวี่ยง' },
     { id: 'weights', key: 1, still: 2, name: 'ตุ้มเหวี่ยง', en: 'Centrifugal weights', at: [.5, .1, 1], text: 'รอบสูงขึ้น ตุ้มกางออก ดันลูกเบี้ยวให้จุดเร็วขึ้น' },
-    { id: 'pull', key: 1, still: 1, name: 'สปริงตุ้ม', en: 'Return spring', at: [-.4, .1, .1], text: 'ดึงตุ้มกลับเมื่อรอบต่ำ ล้าแล้วไฟแก่เร็วเกินไป' },
+    { id: 'pull', key: 1, still: 3, name: 'สปริงตุ้ม', en: 'Return spring', at: [-.4, .1, .1], text: 'ดึงตุ้มกลับเมื่อรอบต่ำ ล้าแล้วไฟแก่เร็วเกินไป' },
     { id: 'lobe', key: 1, still: 1, name: 'ลูกเบี้ยวจานจ่าย', en: 'Breaker cam', at: [.2, .3, .2], text: 'สี่มุมสำหรับสี่สูบ มุมผ่านทีไรจุดหนึ่งครั้ง' },
     { id: 'plate', name: 'แผ่นรองหน้าทองขาว', en: 'Breaker plate', text: 'ขยับหมุนได้ ชุดสุญญากาศเป็นตัวดึง' },
     { id: 'vacuum', key: 1, name: 'หม้อสุญญากาศ', en: 'Vacuum advance', at: [-.3, .5, .3], text: 'คันเร่งเปิดน้อย ส่วนผสมบางและไหม้ช้า จึงดึงให้จุดเร็วขึ้นอีก' },

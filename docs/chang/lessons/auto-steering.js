@@ -79,7 +79,7 @@ export default {
   tick(st, dt) { if (st.auto === 'on' && st.playing) { st.clock = (st.clock || 0) + dt; st.wheel = Math.round(Math.sin(st.clock * .7) * 420); } },
   live: st => { const s = steer(st); return `<b>พวงมาลัย ${side(st.wheel)}</b><span>ล้อซ้าย ${side(s.L)} ล้อขวา ${side(s.R)}</span>`; },
   parts: [
-    { id: 'wheel', key: 1, name: 'พวงมาลัย', en: 'Steering wheel', at: [-1.75, 0, .1], text: 'วงใหญ่ช่วยทุ่นแรง ขีดสีส้มบอกตำแหน่งตรง จับที่ 9 และ 3 นาฬิกา' },
+    { id: 'wheel', key: 1, still: 1, name: 'พวงมาลัย', en: 'Steering wheel', at: [-1.75, 0, .1], text: 'วงใหญ่ช่วยทุ่นแรง ขีดสีส้มบอกตำแหน่งตรง จับที่ 9 และ 3 นาฬิกา' },
     { id: 'column', key: 1, name: 'คอพวงมาลัย', en: 'Steering column', at: [0, .1, -4], text: 'เพลาส่งการหมุนลงไปใต้ท้องรถ ออกแบบให้ยุบได้เมื่อชนด้านหน้า' },
     { id: 'joint', key: 1, name: 'ข้อต่อกากบาท', en: 'Universal joint', at: [.3, .2, 0], text: 'ให้เพลาหักมุมหลบเครื่องยนต์ได้ หลวมแล้วมีเสียงกึกเวลาหมุน' },
     { id: 'pinion', key: 1, name: 'เฟืองพีเนียน', en: 'Pinion', at: [.2, .5, .2], text: 'เฟืองเล็กปลายคอพวงมาลัย หมุนแล้วดันแร็คไปซ้ายขวา' },

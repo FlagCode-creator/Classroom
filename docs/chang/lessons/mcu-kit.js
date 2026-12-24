@@ -109,8 +109,8 @@ export function phone(root, at, draw, rot = [0, -.35, 0]) {
 export const dpin = n => n > 7 ? pin(0, 17 - n) : pin(1, 7 - n), apin = n => pin(3, n), vpin = n => pin(2, { '3V3': 3, '5V': 4, GND: 5, GND2: 6, VIN: 7 }[n]);
 /** โน้ตบุ๊กแสดงโค้ด; คืน set(ชื่อ, บรรทัด, เลขบรรทัดที่กำลังทำงาน) */
 export function coder(root, at = [.6, 0, -9.6]) {
-  let key = ''; const s = paint(1024, 616, (g, w, h, l = [''], on = [], n = '') => drawCode(g, w, h, l, on, n)); laptop(root, at, s.tex);
-  return (n, l, on) => { const k = n + l.join() + on.join(); if (k !== key) { key = k; s.redraw(l, on, n); } };
+  let key = '', at_ = 0; const s = paint(1024, 616, (g, w, h, l = [''], on = [], n = '') => { const from = l.length > 16 ? Math.max(0, Math.min((on[0] ?? 0) - 6, l.length - 14)) : 0; drawCode(g, w, h, from || l.length > 16 ? l.slice(from, from + 14) : l, on.map(i => i - from), n); }); laptop(root, at, s.tex);
+  return (n, l, on) => { const k = n + l.join() + on.join(), now = performance.now(); if (k !== key && now - at_ > 110) { key = k; at_ = now; s.redraw(l, on, n); } };
 }
 /** แผ่นวงจรโมดูลมีหัวเข็มเรียงแกน x; pins = ชื่อขา; คืน { g, at(i) } จุดปลายเข็มในพิกัดของ root */
 export function module(root, { at, w, d, color = 0x1f5fb8, pins = [], side = 1, part, y = .5, text = '' }) {

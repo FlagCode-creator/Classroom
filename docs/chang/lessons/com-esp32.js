@@ -2,6 +2,8 @@ import { THREE, add, many, group, mat, box, cyl, rbox, tube, curve, dots, glow, 
 import { PITCH, H, TOP, FACE, label, breadboard, jumper, resistor, led, chip, tiny, dotLed, codeBox } from './board-kit.js';
 import { esp, dht, router, phone, COL0 } from './mcu-kit.js';
 import { even, on } from './engine-kit.js';
+import { WEB } from './lab-esp-kit.js';
+import { mine, go, fresh, idle, pinOut, joined } from './lab-kit.js';
 
 const DEAD = -85;
 /** ความแรงสัญญาณในอาคารโดยประมาณ (dBm) ที่ระยะ d เมตร */
@@ -13,10 +15,23 @@ export function link(st) {
 }
 /** เดินคำสั่งจากมือถือ: ครึ่งแรกส่งไป ครึ่งหลังตอบกลับ */
 export function step(st, dt) {
+  if (mine(st)) return surf(st, dt);
   if (!link(st).ok) { st.trip = 0; return; }
   if (st.trip === 0 && st.want !== st.led) st.trip = 1e-3;
   if (st.trip > 0) { st.trip += dt / 2.4; if (st.trip >= .5) st.led = st.want; if (st.trip >= 1) st.trip = 0; }
 }
+/** ห้องลองโค้ด: มือถือเปิดหน้า st.path คำขอถึงบอร์ดครึ่งทาง (due) แล้วรอ server.send ตอบ (back) */
+function surf(st, dt) {
+  if (fresh(st)) Object.assign(st, { trip: 0, due: null, back: null, got: null, path: '' });
+  go(st, dt); if (!st.trip) return;
+  if (st.trip < .5) { st.trip = Math.min(.5, st.trip + dt / 1.4); if (st.trip === .5) { if (st.sketch?.web && joined(st, link(st).ok)) { st.due = st.path; st.late = 0; } else fail(st); } }
+  else if (st.back) { st.trip += dt / 1.4; if (st.trip >= 1) { st.got = st.back; st.back = null; st.trip = 0; } }
+  else if ((st.late += dt) > 4) fail(st);
+}
+const fail = st => { st.got = { code: -1 }; st.trip = 0; st.due = null; };
+const visit = (st, path) => { if (!st.sketch || st.trip) return; st.path = path; st.back = st.got = null; st.trip = 1e-3; };
+/** หน้าเว็บบนมือถือ: [หัวข้อ, คำอธิบาย, สี] */
+const page = (st, up) => !st.sketch ? ['ยังไม่ได้รันโค้ด', 'กดรันโค้ดก่อน', '#51607a'] : st.trip ? ['กำลังโหลด', 'รอบอร์ดตอบ', '#51607a'] : !st.got ? ['พร้อมเปิดหน้าเว็บ', up ? 'เลือกหน้าที่จะเปิด' : 'บอร์ดกำลังต่อ Wi-Fi', '#51607a'] : st.got.code === 404 ? ['404', 'บอร์ดไม่มีหน้านี้', '#b3241c'] : st.got.code > 0 ? [st.got.body.slice(0, 14) || '(ว่าง)', 'บอร์ดตอบ ' + st.got.code, '#1f6fe0'] : ['เปิดหน้านี้ไม่ได้', up ? 'บอร์ดไม่ตอบ' : 'บอร์ดยังไม่ได้ต่อ Wi-Fi', '#b3241c'];
 const WHY = {
   pass: '<b>รหัสผ่าน Wi-Fi ผิด</b> บอร์ดวนพยายามเชื่อมต่อไม่จบ ตรวจชื่อและรหัสให้ตรงทุกตัวอักษร ตัวพิมพ์เล็กใหญ่ถือว่าต่างกัน',
   band: '<b>เราเตอร์ปล่อยเฉพาะ 5 GHz</b> ESP32 รุ่นทั่วไปรับได้แค่ 2.4 GHz จึงมองไม่เห็นชื่อ Wi-Fi ให้เปิดคลื่น 2.4 GHz ที่เราเตอร์หรือที่มือถือ',
@@ -37,7 +52,8 @@ function build(root, st) {
   const scr = phone(root, [8.4, 0, 1], (g, w, hh, s = { led: 'off', want: 'off', temp: 30, bars: 4, ok: true }) => {
     const c = (t, y, z, f = '#1b2233', b = 600) => { g.fillStyle = f; g.font = `${b} ${z}px "IBM Plex Sans Thai", sans-serif`; g.fillText(t, w / 2, y); }, on = s.led === 'on';
     g.textAlign = 'center'; g.fillStyle = '#f4f7fb'; g.fillRect(0, 0, w, hh); g.fillStyle = '#c2410c'; g.fillRect(0, 0, w, 210); for (let i = 0; i < 4; i++) { g.fillStyle = i < s.bars ? '#fff' : 'rgba(255,255,255,.35)'; g.fillRect(530 + i * 20, 62 - i * 11, 14, 14 + i * 11); }
-    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '600 30px sans-serif'; g.fillText('09:41', 44, 72); g.textAlign = 'center'; c('ห้องเรียนอัจฉริยะ', 160, 52, '#fff', 700); g.fillStyle = '#e4e9f1'; g.fillRect(40, 240, w - 80, 66); c('http://192.168.1.50', 284, 32, '#51607a');
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '600 30px sans-serif'; g.fillText('09:41', 44, 72); g.textAlign = 'center'; c('ห้องเรียนอัจฉริยะ', 160, 52, '#fff', 700); g.fillStyle = '#e4e9f1'; g.fillRect(40, 240, w - 80, 66); c('http://192.168.1.50' + (s.path || ''), 284, 32, '#51607a');
+    if (s.page) { c(s.page[0], 620, s.page[0].length > 9 ? 62 : 96, s.page[2], 700); c(s.page[1], 710, 40, '#51607a'); return; }
     if (!s.ok) { c('เปิดหน้านี้ไม่ได้', 620, 58, '#b3241c', 700); c('บอร์ดยังไม่ได้ต่อ Wi-Fi', 700, 38, '#51607a'); return; }
     g.fillStyle = on ? '#1f6fe0' : '#c4ccd9'; g.beginPath(); g.arc(w / 2, 540, 150, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, 540, 122, 0, 7); g.fill(); g.strokeStyle = on ? '#1f6fe0' : '#8a96a9'; g.lineWidth = 22; g.lineCap = 'round'; g.beginPath(); g.arc(w / 2, 545, 56, -.9, Math.PI + .9); g.moveTo(w / 2, 470); g.lineTo(w / 2, 540); g.stroke();
     c(s.want !== s.led ? 'กำลังส่งคำสั่ง' : on ? 'ไฟเปิดอยู่' : 'ไฟปิดอยู่', 770, 54, on ? '#1f6fe0' : '#51607a', 700); g.fillStyle = '#fff'; g.fillRect(50, 850, w - 100, 260); g.strokeStyle = '#d5dce7'; g.lineWidth = 4; g.strokeRect(50, 850, w - 100, 260); c('อุณหภูมิห้อง', 916, 38, '#51607a'); c(s.temp + ' °C', 1040, 104, s.temp > 33 ? '#c2410c' : '#1b2233', 700);
@@ -49,11 +65,11 @@ function build(root, st) {
   const up = p => [p[0], p[1] + .35, p[2]], cur = even([...sig.path, up(h(20, 'c')), up(h(24, 'c')), h(24, 'd'), [h(24, 'd')[0], TOP + 1.2, h(24, 'd')[2]], [h(25, 'd')[0], TOP + 1.2, h(25, 'd')[2]], h(25, 'd'), ...back.path, h(COL0 + 1, 'f-'), ...[...gnd.path].reverse()], 120), flow = dots(root, 36, .12, 0xffd23f);
   let t = 0, key = '';
   return {
-    pick: id => id === 'phone' ? { want: st.want === 'on' ? 'off' : 'on' } : null,
+    pick: id => id === 'phone' ? mine(st) ? visit(st, pinOut(st, 4) ? '/off' : '/on') : { want: st.want === 'on' ? 'off' : 'on' } : null,
     update(dt) {
-      const K = link(st), lit = st.led === 'on' && K.ok, k = [st.led, st.want, st.temp, K.bars, K.ok].join(); if (st.playing) t += dt;
-      if (k !== key) { key = k; scr.redraw({ ...st, ...K }); }
-      L.set(lit ? 1 : 0); pw(1); net(K.ok ? 1 : Math.sin(t * 9) > 0 ? .8 : 0); rl.forEach((f, i) => f(i < 2 ? 1 : K.ok && Math.sin(t * (7 + i * 3)) > 0 ? 1 : .1));
+      const my = mine(st), K = link(st); if (my) K.ok = joined(st, K.ok); const pg = my ? page(st, K.ok) : null, lit = my ? pinOut(st, 4) : st.led === 'on' && K.ok, k = [st.led, st.want, st.temp, K.bars, K.ok, pg, my && st.path].join(); if (st.playing) t += dt;
+      if (k !== key) { key = k; scr.redraw({ ...st, ...K, path: my ? st.path : '', page: pg }); }
+      L.set(+lit); pw(1); net(K.ok ? 1 : Math.sin(t * 9) > 0 ? .8 : 0); rl.forEach((f, i) => f(i < 2 ? 1 : K.ok && Math.sin(t * (7 + i * 3)) > 0 ? 1 : .1));
       for (const { o, m, i, k: n } of waves) { const q = (i / 3 + t * .45) % 1; o.scale.setScalar(.3 + q * 1.7); m.opacity = (1 - q) * (n === 1 || K.ok ? .75 : n === 0 ? .25 : .1); }
       const q = st.trip, p = q > 0 ? on(way, Math.min(q < .5 ? q * 2 : 2 - q * 2, .999)) : null, c = q < .5 ? 0xff7a1a : 0x2fae5f; ball.visible = halo.visible = !!p; if (p) { ball.position.set(...p); halo.position.set(...p); halo.scale.setScalar(1.7); ball.material.color.set(c); halo.material.color.set(c); trail.mesh.material.color.set(c); }
       trail.set(i => { const s = q < .5 ? q * 2 - i * .022 : 2 - q * 2 + i * .022; return p && s > 0 && s < 1 ? [...on(way, s), 1 - i / 8] : [0, 0, 0, 0]; });
@@ -73,8 +89,10 @@ export default {
   hint: 'แตะมือถือบนโมเดลเพื่อเปิดปิดไฟ',
   state: { want: 'off', led: 'off', trip: 0, dist: 5, temp: 30, fault: 'none' },
   build,
+  lab: { tasks: WEB, set: { fault: 'none', trip: 0 }, use: [{ type: 'act', label: 'มือถือเปิดหน้า', options: [['/on', '/on'], ['/off', '/off'], ['/temp', '/temp']], run: visit }, 'temp', 'dist'],
+    io: st => ({ board: 'esp', wifi: () => link(st).ok, rssi: () => link(st).s, dht: p => p === 27 ? { t: +st.temp, h: 60 } : null, request() { const p = st.due; st.due = null; return p; }, reply(r) { st.back = r; } }) },
   tick(st, dt) { if (st.playing) step(st, dt); },
-  live: st => { const K = link(st); return `<b>${K.ok ? `ไฟ${st.led === 'on' ? 'เปิด' : 'ปิด'}อยู่` : 'ยังไม่ได้ต่อ Wi-Fi'}</b><span>${!K.ok ? 'กำลังพยายามเชื่อมต่อ' : st.trip > 0 ? st.trip < .5 ? 'มือถือส่งคำสั่งไปบอร์ด' : 'บอร์ดตอบกลับมือถือ' : `สัญญาณ ${Math.round(K.s)} dBm`}</span>`; },
+  live: st => { if (mine(st)) return st.sketch ? `<b>ไฟขา 4 ${pinOut(st, 4) ? 'ติด' : 'ดับ'}</b><span>${joined(st, link(st).ok) ? st.trip ? 'มือถือกำลังเปิดหน้าเว็บ' : 'ต่อ Wi-Fi แล้ว' : st.sketch.wifi ? 'กำลังต่อ Wi-Fi' : 'ยังไม่ได้สั่งต่อ Wi-Fi'}</span>` : idle; const K = link(st); return `<b>${K.ok ? `ไฟ${st.led === 'on' ? 'เปิด' : 'ปิด'}อยู่` : 'ยังไม่ได้ต่อ Wi-Fi'}</b><span>${!K.ok ? 'กำลังพยายามเชื่อมต่อ' : st.trip > 0 ? st.trip < .5 ? 'มือถือส่งคำสั่งไปบอร์ด' : 'บอร์ดตอบกลับมือถือ' : `สัญญาณ ${Math.round(K.s)} dBm`}</span>`; },
   live_: { code },
   parts: [
     { id: 'module', key: 1, name: 'โมดูล ESP32', en: 'ESP32 module', at: [-.6, .5, .3], text: 'ใต้ฝาโลหะมีซีพียู 2 คอร์ หน่วยความจำ Wi-Fi และ Bluetooth ฝากันสัญญาณรบกวน' },

@@ -1,7 +1,8 @@
-import { THREE, res, studio, paint, setAccent, highlight, partOf, clamp, mix } from './kit.js';
+import { THREE, res, studio, paint, setAccent, highlight, partOf, pinOf, clamp, mix } from './kit.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { TRADES, ready, store } from './curriculum.js';
+import { TRADES, ready, store, finder } from './curriculum.js';
 import { lesson } from './lesson.js';
+import TAPS from './lessons/elec-taps-kit.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main'), load = $('#load'), trade = document.body.dataset.trade;
@@ -10,7 +11,8 @@ const I = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', turn: 'M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7', home: 'M4 11l8-7 8 7M6 10v10h12V10', tag: 'M3 12V4h8l10 10-8 8zM7.500 8.500h.01',
   pause: 'M8 5v14M16 5v14', play: 'M7 4l13 8-13 8z', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', ok: 'M4 12.500l5 5L20 6.500', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'
 };
-const TABS = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']];
+const BASE = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']], CODED = [...BASE.slice(0, 4), ['code', 'โค้ด'], BASE[4]];
+let TABS = BASE;   // บทที่มี L.lab มีแท็บโค้ดเพิ่ม
 
 
 /* ---------- ฉาก 3 มิติ ---------- */
@@ -47,19 +49,13 @@ function initGL() {
   return gl;
 }
 /** วัตถุแรกของชิ้นส่วน at ของชิ้นเดี่ยวเป็นพิกัดของกลุ่มที่ชิ้นนั้นอยู่ */
-function hostOf(root, id) { let h = null; root.traverse(o => { if (!h && o.userData.part === id) h = o; }); return h.isMesh ? h.parent : h; }
 function model(t, L) {
   const key = t + '/' + L.id;
   if (built[key]) return built[key];
   const root = new THREE.Group(), st = { ...structuredClone(L.state), playing: true }, m = L.build(root, st);
   m.update(0);
   root.updateMatrixWorld(true);
-  // still: จุดชี้ไม่หมุนตามชิ้นส่วน 1 = ตัวชิ้นเองหมุน 2 = กลุ่มที่ครอบอยู่หมุน
-  const still = {};
-  for (const p of L.parts) if (p.still) {
-    const h = hostOf(root, p.id), a = p.still > 1 ? h.parent : h;
-    still[p.id] = { a, off: a.parent.worldToLocal(h.localToWorld(new THREE.Vector3(...p.at))).sub(a.position) };
-  }
+  const pin = {}; for (const p of L.parts) if (p.at) pin[p.id] = pinOf(root, p);
   const b = new THREE.Box3().setFromObject(root);
   // เก็บโมเดลไว้ไม่เกิน 3 บท คืนหน่วยความจำการ์ดจอของบทที่เปิดนานแล้ว
   const old = Object.keys(built).filter(k => built[k] !== current)[0];
@@ -68,7 +64,7 @@ function model(t, L) {
     built[old].root.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => m?.map?.dispose()); });
     delete built[old];
   }
-  return built[key] = { key, t, L, root, st, m, still, low: b.min.y };
+  return built[key] = { key, t, L, root, st, m, pin, low: b.min.y };
 }
 /** รูปย่อของบท ถ่ายไว้ล่วงหน้า (ดู README) */
 const thumb = (t, id) => `<img alt="" loading="lazy" src="../thumb/${t}-${id}.webp">`;
@@ -129,7 +125,7 @@ function partShot(B, id) {
 let ui = null;
 function lessonPage(t, L, chapter) {
   const T = TRADES[t], B = model(t, L), st = B.st;
-  current = B;
+  current = B; TABS = L.lab ? CODED : BASE;
   const ix = ready(t).findIndex(r => r.id === L.id), chs = T.chapters, own = ready(t)[ix].c;
   main.innerHTML = `<div class="lab">
     <section class="stage" aria-label="โมเดล 3 มิติ ${L.title}"><svg class="lines" aria-hidden="true"></svg><div class="tags"></div>
@@ -154,7 +150,7 @@ function lessonPage(t, L, chapter) {
       tags.append(b);
       const ln = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       ln.innerHTML = '<path fill="none"/><circle r="2.6"/>'; lines.append(ln);
-      return { p, b, ln, host: hostOf(B.root, p.id), still: B.still[p.id], x: null, y: 0, w: 0 };
+      return { p, b, ln, ...B.pin[p.id], x: null, y: 0, w: 0 };
     });
     tapToPick(gl.domElement);
   } else stage.insertAdjacentHTML('afterbegin', '<div class="err"><p><b>เครื่องนี้แสดงภาพ 3 มิติไม่ได้</b><br>ลองเปิดด้วย Chrome หรือ Edge รุ่นใหม่ เนื้อหาและแบบทดสอบยังอ่านได้ตามปกติ</p></div>');
@@ -187,10 +183,10 @@ function foot() {
 function strip() {
   const { t, L } = ui, chs = TRADES[t].chapters, c = ui.chapter, [name, ls] = chs[c], done = store.get(), el = $('.strip');
   const own = ls.findIndex(l => l[1] === L.id), fin = l => l.filter(x => done[t + '/' + x[1]]).length, sum = f => chs.reduce((s, [, l]) => s + f(l), 0), next = chs[c + 1];
-  el.innerHTML = `<div class="nav"><button class="chap" aria-expanded="false" aria-controls="menu">${icon(I.grid)}<span><small>เลือกหมวด · มี ${chs.length} หมวด</small><b>${c + 1}. ${name}</b></span>${icon(I.down)}</button>
+  el.innerHTML = `<div class="nav"><button class="chap" aria-expanded="false" aria-controls="menu">${icon(I.grid)}<span><small>เลือกหมวดหรือค้นหาบท</small><b>${c + 1}. ${name}</b></span>${icon(I.down)}</button>
       <div class="prog"><p><b>${own < 0 ? `หมวดนี้มี ${ls.length} บท` : `บทที่ ${own + 1} จาก ${ls.length} ในหมวดนี้`}</b><span>เรียนจบ ${sum(fin)} จาก ${sum(l => l.length)} บท</span></p>
         <div class="segs" role="group" aria-label="หมวดทั้งหมด">${chs.map(([n, l], i) => `<button data-c="${i}" style="--p:${fin(l) / l.length * 100}%"${i === c ? ' aria-current="true"' : ''} title="หมวด ${i + 1} ${n} (จบ ${fin(l)} จาก ${l.length} บท)" aria-label="หมวด ${i + 1} ${n} เรียนจบ ${fin(l)} จาก ${l.length} บท">${i + 1}</button>`).join('')}</div></div></div>
-    <div class="menu" id="menu" hidden>${chs.map(([n, l], i) => `<button data-c="${i}"${i === c ? ' aria-current="true"' : ''}><i>${i + 1}</i><span><b>${n}</b><small>${l.length} บท · เรียนจบ ${fin(l)}</small></span></button>`).join('')}<p>ตอบแบบทดสอบท้ายบทครบทุกข้อ นับว่าเรียนจบบทนั้น</p></div>
+    <div class="menu" id="menu" hidden><div class="find"><label for="q">ค้นหาบทจากทุกช่าง</label><input type="search" id="q" placeholder="เช่น แบตเตอรี่" autocomplete="off"><div class="found" role="status"></div></div>${chs.map(([n, l], i) => `<button data-c="${i}"${i === c ? ' aria-current="true"' : ''}><i>${i + 1}</i><span><b>${n}</b><small>${l.length} บท · เรียนจบ ${fin(l)}</small></span></button>`).join('')}<p>ตอบแบบทดสอบท้ายบทครบทุกข้อ นับว่าเรียนจบบทนั้น</p></div>
     <div class="rail"><div class="cards">${ls.map(([n, id, count], i) => id
       ? `<a class="card" href="#${id}"${id === L.id ? ' aria-current="page"' : ''}><i>${i + 1}</i>${thumb(t, id)}<span><b>${n}</b><small>${count} ชิ้นส่วน</small></span>${done[t + '/' + id] ? `<span class="ok" role="img" aria-label="เรียนจบแล้ว">${icon(I.ok)}</span>` : ''}</a>`
       : `<div class="card soon"><i>${i + 1}</i><span><b>${n}</b><small>เร็ว ๆ นี้</small></span></div>`).join('')}${next ? `<button class="card more" data-c="${c + 1}"><span><small>หมวดถัดไป · ${next[1].length} บท</small><b>${c + 2}. ${next[0]}</b></span>${icon(I.right)}</button>` : ''}</div>
@@ -198,6 +194,8 @@ function strip() {
   const row = $('.cards'), now = $('.card[aria-current]'); if (now) row.scrollLeft += now.getBoundingClientRect().left - row.getBoundingClientRect().left - 60;
   const menu = $('.menu'), btn = $('.chap'), [back, fwd] = $$('.slide');
   row.onscroll = () => { back.hidden = row.scrollLeft < 8; fwd.hidden = row.scrollLeft + row.clientWidth > row.scrollWidth - 8; }; row.onscroll();
+  finder($('#q'), $('.found'), '../', on => menu.classList.toggle('typing', on));
+  $('.found').onclick = e => { if (e.target.closest('a')) menu.hidden = true; };
   btn.onclick = () => { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', !menu.hidden); if (!menu.hidden) $('[aria-current]', menu)?.focus(); };
   el.onclick = e => {
     const b = e.target.closest('[data-c]'), d = e.target.closest('[data-d]');
@@ -211,12 +209,13 @@ document.addEventListener('keydown', e => { const m = $('.menu'); if (e.key === 
 
 function tab(k) {
   const { L, st, body } = ui;
+  ui.lab?.leave(); ui.lab = null;
   if (ui.tab === 'steps' && k !== 'steps' && L.leaveSteps) Object.assign(st, L.leaveSteps);
   ui.tab = k;
   $$('.tabs button').forEach(b => { const on = b.dataset.tab === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   body.setAttribute('aria-labelledby', 't-' + k);
   if (k !== 'parts') mark(null);
-  if (k === 'overview') body.innerHTML = `<h2>${L.title}</h2><p class="en" lang="en">${L.en}</p>${L.overview}`;
+  if (k === 'overview') { body.innerHTML = `<h2>${L.title}</h2><p class="en" lang="en">${L.en}</p>${L.lab ? L.overview.replace('</p>', '</p><p><button class="btn fill" data-tab="code">ลองเขียนโค้ดเอง</button></p>') : L.overview}`; body.onclick = e => { const b = e.target.closest('[data-tab],[data-zoom]'); if (b?.dataset.tab) tab(b.dataset.tab); else if (b) { const f = b.previousElementSibling; zoom($('[data-live]', f) || f); } }; }
   if (k === 'parts') {
     body.innerHTML = `<p class="note">แตะรายการเพื่อดูว่าชิ้นนั้นอยู่ตรงไหนในโมเดล</p><ul class="plist">${L.parts.map(p => `<li><button data-p="${p.id}" aria-pressed="false">${gl ? `<img alt="" src="${partShot(ui.B, p.id)}">` : ''}<span><b>${p.name} <small lang="en">${p.en}</small></b><span>${p.text}</span></span></button></li>`).join('')}</ul>`;
     body.onclick = e => { const b = e.target.closest('[data-p]'); if (b) pick(b.dataset.p); };
@@ -227,9 +226,24 @@ function tab(k) {
     step(ui.step);
   }
   if (k === 'controls') controls();
+  if (k === 'code') codeLab();
   if (k === 'quiz') quiz();
   body.scrollTop = 0;
   sync(); foot();
+  const wire = $('[data-live=schematic]', body), spots = TAPS[L.id]; ui.taps = wire && spots ? tapFig(wire, spots) : null; ui.taps?.();
+  if (k === 'overview') $$('figure,[data-live]', body).forEach(f => { if ($('svg', f)) (f.closest('.tapfig') || f).insertAdjacentHTML('afterend', '<button class="zoom" data-zoom>ขยายภาพ</button>'); });
+}
+/** ภาพอธิบายเต็มจอ เลื่อนดูได้เมื่อภาพกว้างกว่าจอ */
+function zoom(f) {
+  const d = document.createElement('dialog'); d.className = 'big'; d.setAttribute('aria-label', $('figcaption', f)?.textContent || 'ภาพอธิบาย');
+  d.innerHTML = `<button class="btn fill" autofocus>ปิดภาพ</button><div>${f.innerHTML}</div>`; d.onclick = e => { if (e.target === d || e.target.closest('.btn')) d.close(); }; d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
+}
+async function codeLab() {
+  const me = ui, { body, L, st, B } = ui; body.innerHTML = '<p class="note">กำลังเปิดห้องลองโค้ด</p>';
+  const M = await import('./code-lab.js').catch(() => null); if (ui !== me || ui.tab !== 'code' || ui.lab) return;
+  if (!M) { body.innerHTML = '<p><b>โหลดห้องลองโค้ดไม่สำเร็จ</b> ตรวจอินเทอร์เน็ตแล้วกดแท็บโค้ดอีกครั้ง</p>'; return; }
+  ui.lab = M.mount({ body, L, st, key: B.key, panel, play() { st.playing = true; playIcon(); } });
 }
 function step(i) {
   ui.step = i;
@@ -250,29 +264,63 @@ function pick(id, scroll) {
   mark(off ? null : id);
   $$('[data-p]').forEach(b => { const on = b.dataset.p === ui.part; b.setAttribute('aria-pressed', on); if (on && scroll && innerWidth > 960) b.scrollIntoView({ block: 'center' }); });
 }
-function controls() {
-  const { L, st, body } = ui;
-  body.innerHTML = L.controls.map((c, i) => c.type === 'html' ? `<div data-live="${c.live}"></div>`
+/** ชุดปุ่มและแถบเลื่อนตามรายการ list; get = ค่าที่คำนวณจากสถานะแทน key; คืนฟังก์ชันปรับหน้าจอให้ตรงกับสถานะ */
+const val = c => c.get ? c.get(ui.st) : ui.st[c.key];
+const set = (c, v) => { const { st } = ui; if (c.run) c.run(st, v); else st[c.key] = v; if (c.pause && st.playing) { st.playing = false; playIcon(); } };
+function panel(el, list, after = () => {}) {
+  const { st } = ui, put = (c, v) => { set(c, v); paint(); after(); };
+  el.innerHTML = list.map((c, i) => c.type === 'html' ? `<div data-live="${c.live}"></div>`
     : c.type === 'range' ? `<div class="ctl"><label class="row" for="c${i}"><span>${c.label}</span><output data-o="${i}"></output></label><input type="range" id="c${i}" data-i="${i}" min="${c.min}" max="${c.max}" step="${c.step}"></div>`
-      : `<fieldset class="ctl seg"><legend>${c.label}</legend><div>${c.options.map(([, n], j) => `<button data-i="${i}" data-j="${j}">${n}</button>`).join('')}</div></fieldset>`).join('') + '<div class="out"></div>';
-  body.oninput = e => {
-    const c = L.controls[e.target.dataset.i]; if (!c) return;
-    if (c.run) c.run(st, +e.target.value); else st[c.key] = +e.target.value;
-    if (c.pause && st.playing) { st.playing = false; playIcon(); }
+      : `<fieldset class="ctl seg"><legend>${c.label}</legend><div>${c.options.map(([, n], j) => `<button data-i="${i}" data-j="${j}">${n}</button>`).join('')}</div></fieldset>`).join('');
+  el.oninput = e => { const c = list[e.target.dataset.i]; if (c) put(c, +e.target.value); };
+  el.onclick = e => { const b = e.target.closest('[data-j]'); if (b) { const c = list[b.dataset.i]; put(c, c.options[b.dataset.j][0]); } };
+  function paint() {
+    list.forEach((c, i) => {
+      if (c.type === 'range') { const r = $(`#c${i}`, el), v = val(c), s = c.fmt(v); if (document.activeElement !== r || st.playing) r.value = v; $(`[data-o="${i}"]`, el).textContent = s; r.setAttribute('aria-valuetext', s); }
+      if (c.type === 'seg' || c.on) $$(`[data-i="${i}"]`, el).forEach((b, j) => b.setAttribute('aria-pressed', c.on ? c.on(st, c.options[j][0]) : c.options[j][0] === val(c)));
+    });
+  }
+  return paint;
+}
+/** ผังวงจรที่แตะเปลี่ยนค่าได้ (elec-taps-kit.js): ปุ่มใสวางทับผัง แถบใต้ผังปรับค่าของจุดที่แตะล่าสุด */
+function tapFig(el, spots) {
+  const { L, st } = ui, box = document.createElement('div'), by = k => L.controls.find(c => c.key === k); let now = null, key = '';
+  box.className = 'tapfig'; el.replaceWith(box); box.innerHTML = '<div class="over"><div class="spots"></div></div><div class="tapbar"></div>'; $('.over', box).prepend(el);
+  const spot = $('.spots', box), bar = $('.tapbar', box), list = () => typeof spots === 'function' ? spots(st) : spots;
+  const word = c => c.type === 'range' ? c.fmt(val(c)) : (c.options.find(o => o[0] === val(c)) || c.options[0])[1];
+  const move = (c, d) => {
+    if (c.type === 'seg') { const n = c.options.length, i = c.options.findIndex(o => o[0] === val(c)); return set(c, c.options[(i + d + n) % n][0]); }
+    const k = Math.max(1, Math.round((c.max - c.min) / 20 / c.step)) * c.step; set(c, +Math.min(c.max, Math.max(c.min, val(c) + d * k)).toFixed(4));
+  };
+  box.onclick = e => {
+    const s = e.target.closest('.spots button'), b = e.target.closest('[data-d]'); if (!s && !b) return;
+    if (b) move(by(now), +b.dataset.d);
+    else { const [k, , , , , v] = list()[s.dataset.n], c = by(k); now = k; if (v !== undefined) set(c, val(c) === v ? c.options[0][0] : v); else if (c.type === 'seg') move(c, 1); }
     sync();
   };
-  body.onclick = e => { const b = e.target.closest('[data-j]'); if (b) { const c = L.controls[b.dataset.i], v = c.options[b.dataset.j][0]; if (c.run) c.run(st, v); else st[c.key] = v; sync(); } };
+  return () => {
+    const H = $('svg', el).viewBox.baseVal, l = list(), k = JSON.stringify([l, H.y, H.height]);
+    if (k !== key) { key = k; spot.style.aspectRatio = `360/${H.height}`; const f = [...spot.children].indexOf(document.activeElement); spot.innerHTML = l.map(([, x, y, w, h], i) => `<button data-n="${i}" style="left:${(x - w / 2) / 3.6}%;top:${(y - h / 2 - H.y) / H.height * 100}%;width:${w / 3.6}%;height:${h / H.height * 100}%"></button>`).join(''); spot.children[f]?.focus(); }
+    l.forEach(([q, , , , , v], i) => { const c = by(q), b = spot.children[i], t = `${c.label} ${v === undefined ? word(c) : c.options.find(o => o[0] === v)[1]}`; if (b.getAttribute('aria-label') !== t) b.setAttribute('aria-label', t); b.classList.toggle('on', q === now && (v === undefined || val(c) === v)); });
+    const c = now && by(now), m = c ? now : 'hint';
+    if (bar.dataset.k !== m) { bar.dataset.k = m; bar.innerHTML = c?.options?.length === 1 ? `<span>${c.label}</span><output></output>` : c ? `<span>${c.label}</span><button data-d="-1" aria-label="${c.type === 'range' ? 'ลด' : 'ค่าก่อนหน้า'}">−</button><output></output><button data-d="1" aria-label="${c.type === 'range' ? 'เพิ่ม' : 'ค่าถัดไป'}">+</button>` : '<p>แตะกรอบเส้นประในผังเพื่อเปลี่ยนค่า</p>'; }
+    if (c) { const o = $('output', bar), t = word(c); if (o.textContent !== t) o.textContent = t; }
+  };
+}
+function controls() {
+  const { L, st, body, B } = ui;
+  body.innerHTML = '<div class="set"></div><div class="out"></div><p class="undo"><button class="btn" data-reset>คืนค่าเดิม</button></p>';
+  ui.paint = panel($('.set'), L.controls, sync);
+  $('[data-reset]').onclick = () => { Object.assign(st, structuredClone(L.state), { playing: true }); B.m.reset?.(); playIcon(); sync(); };
 }
 /** ปรับหน้าจอให้ตรงกับสถานะของโมเดล */
 let lastOut = '';
 function sync() {
   const { L, st, body } = ui;
   $$('[data-live]', body).forEach(el => { const h = L.live_[el.dataset.live](st); if (el.innerHTML0 !== h) { el.innerHTML = h; el.innerHTML0 = h; } });
+  ui.taps?.();
   if (ui.tab !== 'controls') return;
-  L.controls.forEach((c, i) => {
-    if (c.type === 'range') { const r = $(`#c${i}`), o = $(`[data-o="${i}"]`), v = st[c.key]; if (document.activeElement !== r || st.playing) r.value = v; o.textContent = c.fmt(v); r.setAttribute('aria-valuetext', c.fmt(v)); }
-    if (c.type === 'seg' || c.on) $$(`[data-i="${i}"]`, body).forEach((b, j) => b.setAttribute('aria-pressed', c.on ? c.on(st, c.options[j][0]) : c.options[j][0] === st[c.key]));
-  });
+  ui.paint();
   const r = L.readout(st), h = `<div class="big"><b>${r.big[0]}</b><span>${r.big[1]}</span></div><dl>${r.rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p>${r.note}</p>`, out = $('.out');
   if (h !== lastOut || !out.innerHTML) out.innerHTML = lastOut = h;
   out.classList.toggle('warn', !!r.warn);
@@ -385,7 +433,7 @@ function layoutTags(snap) {
     g.b.style.visibility = vis ? '' : 'hidden'; g.ln.style.display = vis ? '' : 'none';
     if (!vis) continue;
     if (!g.w) { g.w = g.b.offsetWidth; g.h = g.b.offsetHeight; }
-    if (g.still) g.still.a.parent.localToWorld(v3.copy(g.still.off).add(g.still.a.position)); else g.host.localToWorld(v3.set(...g.p.at));
+    g.at(v3);
     v3.project(cam);
     g.ax = (v3.x + 1) / 2 * W; g.ay = (1 - v3.y) / 2 * H;
     // เปลี่ยนข้างเมื่อข้ามกลางภาพมาชัดเจนแล้วเท่านั้น ป้ายจะได้ไม่กระโดดไปมา
@@ -435,6 +483,7 @@ function loop(now) {
   if (!ui || document.hidden) return;
   const { L, st, B } = ui;
   L.tick?.(st, dt);
+  ui.lab?.paint();
   const live = L.live(st);
   if (live !== ui.live) $('.live').innerHTML = ui.live = live;
   if ((ui.tab === 'controls' || ui.tab === 'overview') && st.playing && ++tick % 6 === 0 && L.tick) sync();

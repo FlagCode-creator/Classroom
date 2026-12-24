@@ -3,18 +3,20 @@ import { H, TOP, jumper, codeBox } from './board-kit.js';
 import { uno, dpin, vpin, coder, relay, UNO } from './mcu-kit.js';
 import { stream, screen, ink } from './show-kit.js';
 import { ease } from './chassis-kit.js';
+import { RELAY } from './lab-uno-kit.js';
+import { mine, go, typed, idle, pinOut } from './lab-kit.js';
 
 export const COIL = 72, PIN = 20;
 /** รีเลย์: คอยล์ติดไหม โหลดติดไหม กระแสที่ขาบอร์ดต้องจ่าย และแรงดันย้อน */
 export function sw(st) {
-  const cmd = st.out === 'on', drive = st.drive === 'module', coil = cmd && drive && st.fault !== 'coil', arm = coil || st.fault === 'weld', load = st.side === 'no' ? arm : !arm, amp = st.watt / 12;
+  const cmd = mine(st) ? pinOut(st, 8) > .5 : st.out === 'on', drive = st.drive === 'module', coil = cmd && drive && st.fault !== 'coil', arm = coil || st.fault === 'weld', load = st.side === 'no' ? arm : !arm, amp = st.watt / 12;
   return { cmd, coil, arm, load, amp, pin: !cmd ? 0 : drive ? 2 : COIL, burn: cmd && !drive, over: amp > 10, spike: drive && st.diode === 'yes' ? .7 : 90 };
 }
 const CODE = ['int RELAY = 8;', '', 'void setup() {', '  pinMode(RELAY, OUTPUT);', '}', 'void loop() {', '  digitalWrite(RELAY, HIGH);  // คอยล์ดูด', '  delay(3000);', '  digitalWrite(RELAY, LOW);   // ปล่อย', '  delay(3000);', '}'];
 const FAULTS = { weld: '<b>หน้าสัมผัสเชื่อมติด</b> สั่งดับแล้วโหลดยังติด เกิดจากกระแสเกินพิกัด ต้องเปลี่ยนรีเลย์', coil: '<b>คอยล์ขาด</b> ไม่มีเสียงแต๊ก วัดความต้านทานคอยล์ควรได้ราว 70 โอห์ม' };
 
 function build(root, st) {
-  uno(root); const cd = coder(root, [-4.6, 0, -9.6]), R = relay(root, [4.4, 0, -.6], 1.35);
+  const { lL } = uno(root), cd = coder(root, [-4.6, 0, -9.6]), R = relay(root, [4.4, 0, -.6], 1.35);
   const W = [jumper(root, vpin('5V'), R.at(0), 0xd8402c, { lift: 1.8, plug: false }), jumper(root, vpin('GND'), R.at(1), 0x23262d, { lift: 1.4, plug: false }), jumper(root, dpin(8), R.at(2), 0xf08a24, { lift: 3, plug: false })], sig = stream(root, W[2].path, 12, .13, 0xffe28a), pwr = stream(root, W[0].path, 12, .13, 0xff9a7a);
   // ทรานซิสเตอร์ ไดโอด บนโมดูล
   const tr = group(R.g, { at: [-3, R.y + .1, -1.2], part: 'transistor' }); add(tr, cyl(.36, .7, .36, 30, false, -H, Math.PI * 1.25), mat(0x1b1d22), { at: [0, .75, 0] }); many(tr, box(.07, .5, .07), mat(0xcfd4da, 'steel'), [-1, 0, 1].map(i => [i * .18, .2, 0])); const dd = group(R.g, { at: [-3, R.y + .35, .1], part: 'diode' }); add(dd, cyl(.17, .75), mat(0x1b1d22), { rot: [0, 0, H] }); add(dd, cyl(.175, .12), mat(0xe9edf1), { at: [.25, 0, 0], rot: [0, 0, H], hull: false }); add(dd, cyl(.04, 1.4), mat(0xcfd4da, 'steel'), { rot: [0, 0, H] });
@@ -25,7 +27,7 @@ function build(root, st) {
   const smoke = dots(root, 18, .16, 0x6a6a6a), spark = dots(root, 10, .09, 0x9fe0ff);
   const scr = screen(root, { at: [7.4, 4.9, -8.6], w: 10, h: 4.2, px: 90, leg: 2, part: 'screen', draw: (g, w, hh, q = sw(N)) => { g.fillStyle = '#13202c'; g.fillRect(0, 0, w, hh); ink(g, 'กระแสที่ขา 8 ต้องจ่าย', 30, 54, 36, '#ffd58a'); const X = v => 30 + v / 80 * (w - 160); g.fillStyle = '#2b3b4b'; g.fillRect(30, 80, w - 160, 60); g.fillStyle = q.pin > PIN ? '#e0452c' : '#35b06a'; g.fillRect(30, 80, X(q.pin) - 30, 60); g.fillStyle = '#fff'; g.fillRect(X(PIN), 70, 5, 80); ink(g, 'ขีดจำกัด 20', X(PIN) + 12, 180, 30, '#9fd8ff'); ink(g, q.pin + ' mA', w - 26, 126, 44, '#fff', 'right'); ink(g, 'แรงดันย้อนตอนปล่อยคอยล์', 30, 250, 36, '#ffd58a'); ink(g, q.spike + ' โวลต์', 30, 320, 54, q.spike > 5 ? '#ff7a5a' : '#7fe0a8'); } });
   let v = 0, t = 0, key = '', off = 0, was = false;
-  return { update(dt) { const q = sw(st), run = st.playing ? dt : 0, k = [q.pin, q.spike].join(); t += run; if (k !== key) { key = k; scr(q); } v = ease(v, q.arm ? 1 : 0, dt, 16); R.set(v); const lit = q.load ? 1 : 0, br = clamp(.5 + st.watt / 90, .5, 1.6); gm.emissiveIntensity = lit * br; gl.scale.setScalar(.01 + lit * br * 5); fil.color.setHex(lit ? 0xffe0a0 : 0x6a5a44); cd('รีเลย์', CODE, q.cmd ? [6, 7] : [8, 9]); sig(t * .4, q.cmd ? 1 : 0); pwr(t * .5, q.coil ? 1.1 : 0); F[0](t * .4, lit); F[1](t * .4, lit && st.side === 'no' ? 1 : 0); F[2](t * .4, lit && st.side === 'nc' ? 1 : 0); F[3](t * .3, lit); tr.visible = st.drive === 'module'; dd.visible = tr.visible && st.diode === 'yes'; if (was && !q.coil) off = 1; was = q.coil; off = Math.max(0, off - dt * 1.6); spark.set(i => [4.4 - 3 + Math.sin(i * 2.3 + t * 30) * .5, 1.4 + (i % 4) * .15, -1.2 + Math.cos(i * 1.7 + t * 24) * .6, q.spike > 5 && off > 0 ? 1.4 * off : 0]); const pn = dpin(8); smoke.set(i => { const u = (i / 18 + t * .5) % 1; return [pn[0] + (i % 3 - 1) * .2 + u * .4, pn[1] + u * 3, pn[2], q.burn || q.over && q.load ? (.6 + u) * 1.6 * (1 - u) : 0]; }); } };
+  return { update(dt) { const q = sw(st), run = st.playing ? dt : 0, k = [q.pin, q.spike].join(); t += run; if (k !== key) { key = k; scr(q); } v = ease(v, q.arm ? 1 : 0, dt, 16); R.set(v); const lit = q.load ? 1 : 0, br = clamp(.5 + st.watt / 90, .5, 1.6); gm.emissiveIntensity = lit * br; gl.scale.setScalar(.01 + lit * br * 5); fil.color.setHex(lit ? 0xffe0a0 : 0x6a5a44); cd(...mine(st) ? typed(st) : ['รีเลย์', CODE, q.cmd ? [6, 7] : [8, 9]]); lL(mine(st) ? pinOut(st, 13) : 0); sig(t * .4, q.cmd ? 1 : 0); pwr(t * .5, q.coil ? 1.1 : 0); F[0](t * .4, lit); F[1](t * .4, lit && st.side === 'no' ? 1 : 0); F[2](t * .4, lit && st.side === 'nc' ? 1 : 0); F[3](t * .3, lit); tr.visible = st.drive === 'module'; dd.visible = tr.visible && st.diode === 'yes'; if (was && !q.coil) off = 1; was = q.coil; off = Math.max(0, off - dt * 1.6); spark.set(i => [4.4 - 3 + Math.sin(i * 2.3 + t * 30) * .5, 1.4 + (i % 4) * .15, -1.2 + Math.cos(i * 1.7 + t * 24) * .6, q.spike > 5 && off > 0 ? 1.4 * off : 0]); const pn = dpin(8); smoke.set(i => { const u = (i / 18 + t * .5) % 1; return [pn[0] + (i % 3 - 1) * .2 + u * .4, pn[1] + u * 3, pn[2], q.burn || q.over && q.load ? (.6 + u) * 1.6 * (1 - u) : 0]; }); } };
 }
 
 const N = { out: 'off', side: 'no', drive: 'module', diode: 'yes', watt: 24, fault: 'none' };
@@ -33,7 +35,9 @@ export default {
   id: 'relay', title: 'รีเลย์และการขับโหลด', en: 'Relay and driving loads',
   view: { from: [3, 20, 27], at: [1.7, 1.9, -2], size: [29, 19] },
   state: { ...N, out: 'on' }, build,
-  live: st => { const q = sw(st); return `<b>${q.burn ? 'ขาบอร์ดจ่ายกระแสเกิน' : q.load ? 'หลอดไฟติด' : 'หลอดไฟดับ'}</b><span>คอยล์${q.coil ? 'ดูด' : 'ปล่อย'} ต่อที่ ${st.side.toUpperCase()}</span>`; },
+  lab: { tasks: RELAY, io: () => ({}), use: ['side', 'watt'], set: { drive: 'module', diode: 'yes', fault: 'none' } },
+  tick: go,
+  live: st => { if (mine(st) && !st.sketch) return idle; const q = sw(st); return `<b>${q.burn ? 'ขาบอร์ดจ่ายกระแสเกิน' : q.load ? 'หลอดไฟติด' : 'หลอดไฟดับ'}</b><span>คอยล์${q.coil ? 'ดูด' : 'ปล่อย'} ต่อที่ ${st.side.toUpperCase()}</span>`; },
   live_: { code: st => codeBox('โค้ดในบอร์ด', CODE, sw(st).cmd ? [6, 7] : [8, 9]) },
   parts: [
     { id: 'coil', key: 1, name: 'คอยล์', en: 'Coil', at: [-.4, .9, .6], text: 'มีไฟแล้วเป็นแม่เหล็ก ใช้ราว 72 มิลลิแอมป์ เกินที่ขาบอร์ดจ่ายได้' },

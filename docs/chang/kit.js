@@ -341,3 +341,11 @@ export function glow(color) {
 }
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
+export function hostOf(root, id) { let h = null; root.traverse(o => { if (!h && o.userData.part === id) h = o; }); return h.isMesh ? h.parent : h; }
+/** จุดชี้ของป้าย p.at อยู่ในพิกัดของชิ้นส่วน; still = n: ไม่หมุนตามชิ้นและกลุ่มที่ครอบอยู่ รวม n ชั้น (เรียกหลัง updateMatrixWorld) */
+export function pinOf(root, p) {
+  const host = hostOf(root, p.id); if (!p.still) return { host, at: v => host.localToWorld(v.set(...p.at)) };
+  let a = host; for (let i = 1; i < p.still; i++) a = a.parent;
+  const off = a.parent.worldToLocal(host.localToWorld(new THREE.Vector3(...p.at))).sub(a.position);
+  return { host, at: v => a.parent.localToWorld(v.copy(off).add(a.position)) };
+}

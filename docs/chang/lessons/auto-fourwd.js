@@ -50,7 +50,7 @@ export default {
     { id: 'engine', key: 1, name: 'เครื่องยนต์', en: 'Engine', at: [0, 1.2, .5], text: 'วางตามยาว หัวรถอยู่ทางซ้าย' },
     { id: 'gearbox', key: 1, name: 'เกียร์หลัก', en: 'Gearbox', at: [.2, .7, .3], text: 'ส่งกำลังต่อไปยังกล่องทรานสเฟอร์' },
     { id: 'transfer', key: 1, name: 'กล่องทรานสเฟอร์', en: 'Transfer case', at: [.4, 1.1, 1.2], text: 'แบ่งกำลังไปเพลาหน้าและหลัง เลือก 2H 4H หรือ 4L ที่นี่' },
-    { id: 'chain', key: 1, name: 'โซ่ส่งเพลาหน้า', en: 'Transfer chain', at: [0, .7, 0], text: 'พากำลังไปเพลากลางหน้าเมื่อเข้า 4H หรือ 4L' },
+    { id: 'chain', key: 1, still: 1, name: 'โซ่ส่งเพลาหน้า', en: 'Transfer chain', at: [-1.1, -0.2, 0.1], text: 'พากำลังไปเพลากลางหน้าเมื่อเข้า 4H หรือ 4L' },
     { id: 'low', key: 1, name: 'ชุดเกียร์ต่ำ', en: 'Low range set', at: [0, .8, .2], text: 'เฟืองสุริยะทดเพิ่ม 2.5 เท่า ช้าลงแต่แรงขึ้น ใช้ปีนหรือลากรถติดหล่ม' },
     { id: 'frontshaft', key: 1, still: 1, name: 'เพลากลางหน้า', en: 'Front propeller shaft', at: [0, .3, .2], text: 'สีเขียว ไม่ได้รับกำลังตอน 2H' },
     { id: 'rearshaft', key: 1, still: 1, name: 'เพลากลางหลัง', en: 'Rear propeller shaft', at: [0, .3, .2], text: 'สีแดง รับกำลังตลอด' },

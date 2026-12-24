@@ -3,13 +3,15 @@ import { H, TOP, breadboard, jumper, codeBox } from './board-kit.js';
 import { uno, dpin, apin, vpin, coder, servo, UNO } from './mcu-kit.js';
 import { stream, screen, ink } from './show-kit.js';
 import { ease } from './chassis-kit.js';
+import { SERVO } from './lab-uno-kit.js';
+import { mine, go, typed, idle } from './lab-kit.js';
 
 /** ความกว้างพัลส์ (ไมโครวินาที) ของมุม 0–180 ตามไลบรารี Servo */
 export const pulse = a => 544 + (2400 - 544) * a / 180;
 export const HOLD = 1.8;
 /** เป้าหมายของเซอร์โว แรงบิดที่ใช้ (กก.·ซม.) และอาการ */
 export function aim(st) {
-  const s = (st.ms / 1000 * 60) % 360, want = st.program === 'sweep' ? s < 180 ? s : 360 - s : st.program === 'gate' ? (st.ms % 6000 < 3000 ? 90 : 0) : Math.round(st.pot * 180 / 1023), torque = st.load / 1000 * st.arm, stall = torque > HOLD, brown = st.power === 'usb' && torque > 1;
+  const s = (st.ms / 1000 * 60) % 360, want = mine(st) ? st.sketch?.servo?.angle ?? 90 : st.program === 'sweep' ? s < 180 ? s : 360 - s : st.program === 'gate' ? (st.ms % 6000 < 3000 ? 90 : 0) : Math.round(st.pot * 180 / 1023), torque = st.load / 1000 * st.arm, stall = torque > HOLD, brown = st.power === 'usb' && torque > 1;
   return { want, torque, stall, brown, us: pulse(want), ma: 10 + torque / HOLD * 640 };
 }
 const CODE = st => ['#include <Servo.h>', 'Servo s;', '', 'void setup() {', '  s.attach(9);', '}', 'void loop() {', ...{ pot: ['  int v = analogRead(A0);       // 0-1023', '  int a = map(v, 0, 1023, 0, 180);', '  s.write(a);', '  delay(15);'], sweep: ['  for (int a = 0; a <= 180; a++)', '    { s.write(a); delay(15); }', '  for (int a = 180; a >= 0; a--)', '    { s.write(a); delay(15); }'], gate: ['  s.write(90);   // เปิดไม้กั้น', '  delay(3000);', '  s.write(0);    // ปิดไม้กั้น', '  delay(3000);'] }[st.program], '}'], act = st => st.program === 'pot' ? [7 + Math.floor(st.ms / 300) % 4] : st.program === 'sweep' ? (st.ms / 1000 * 60) % 360 < 180 ? [7, 8] : [9, 10] : st.ms % 6000 < 3000 ? [7, 8] : [9, 10];
@@ -23,7 +25,7 @@ function build(root, st) {
   const bat = group(root, { at: [10.2, 0, 2.6], part: 'battery' }); add(bat, box(2.6, 1.1, 3.4, .08), mat(0x23272f, 'plastic'), { at: [0, .55, 0] }); for (const x of [-.8, 0, .8]) add(bat, cyl(.36, 3), mat(0x35a56b, 'gloss'), { at: [x, 1.1, 0], rot: [H, 0, 0] }), add(bat, cyl(.14, .16), mat(0xc3cad1, 'steel'), { at: [x, 1.1, 1.58], rot: [H, 0, 0] });
   const scr = screen(root, { at: [6.6, 4.4, -8.4], w: 9, h: 4.6, px: 100, leg: 1.6, part: 'scope', draw: (g, w, hh, us = 1500) => { g.fillStyle = '#13202c'; g.fillRect(0, 0, w, hh); ink(g, 'สัญญาณขา 9 (คาบ 20 มิลลิวินาที)', 26, 50, 34, '#ffd58a'); const y0 = hh - 110, y1 = 120; g.strokeStyle = '#ff9a3a'; g.lineWidth = 9; g.beginPath(); g.moveTo(40, y0); g.lineTo(60, y0); g.lineTo(60, y1); const e = 60 + us / 2400 * 300; g.lineTo(e, y1); g.lineTo(e, y0); g.lineTo(w - 60, y0); g.lineTo(w - 60, y1); g.lineTo(w - 30, y1); g.stroke(); ink(g, (us / 1000).toFixed(2) + ' มิลลิวินาที', (60 + e) / 2 + 20, y1 - 14, 40, '#fff'); ink(g, 'กว้างขึ้น = มุมมากขึ้น', 40, hh - 36, 34, '#9fd8ff'); } });
   let a = 90, t = 0, last = 0;
-  return { update(dt) { const q = aim(st), run = st.playing ? dt : 0; t += run; const tgt = q.stall ? a + (q.want < a ? -1 : 0) * dt * 20 : q.want; if (!dt) a = q.want; else { const v = (q.brown ? 90 : 340) * dt; a += clamp(tgt - a, -v, v); } const j = q.brown && run ? Math.sin(t * 47) * 5 : 0; S.set(clamp(a + j, 0, 180)); cd('เซอร์โว', CODE(st), act(st)); kn.rotation.y = -(st.pot / 1023 - .5) * 4.7; ld.visible = st.program !== 'gate' && st.load > 0; bar.visible = st.program === 'gate'; ld.position.x = .7 + st.arm / 4 * 1.6; ld.rotation.y = -S.hn.rotation.y; wt.scale.setScalar(.7 + st.load / 1000 * .8); sig(t * .5, 1); pw(t * .5, .7 + q.ma / 900); bat.visible = st.power === 'ext'; const u = Math.round(q.us / 20) * 20; if (u !== last) { last = u; scr(u); } } };
+  return { update(dt) { const q = aim(st), run = st.playing ? dt : 0; t += run; const tgt = q.stall ? a + (q.want < a ? -1 : 0) * dt * 20 : q.want; if (!dt) a = q.want; else { const v = (q.brown ? 90 : 340) * dt; a += clamp(tgt - a, -v, v); } const j = q.brown && run ? Math.sin(t * 47) * 5 : 0; S.set(clamp(a + j, 0, 180)); cd(...mine(st) ? typed(st) : ['เซอร์โว', CODE(st), act(st)]); kn.rotation.y = -(st.pot / 1023 - .5) * 4.7; ld.visible = st.program !== 'gate' && st.load > 0; bar.visible = st.program === 'gate'; ld.position.x = .7 + st.arm / 4 * 1.6; ld.rotation.y = -S.hn.rotation.y; wt.scale.setScalar(.7 + st.load / 1000 * .8); sig(t * .5, 1); pw(t * .5, .7 + q.ma / 900); bat.visible = st.power === 'ext'; const u = Math.round(q.us / 20) * 20; if (u !== last) { last = u; scr(u); } } };
 }
 
 const N = { program: 'pot', pot: 512, load: 0, arm: 2, power: 'ext', ms: 0 };
@@ -31,8 +33,9 @@ export default {
   id: 'servo', title: 'เซอร์โวมอเตอร์', en: 'Servo motor',
   view: { from: [4, 20, 26], at: [.9, 2.1, -2.4], size: [26, 19] },
   state: { ...N, pot: 700 }, build,
-  tick(st, dt) { if (st.playing) st.ms = (st.ms + dt * 1000) % 36e5; },
-  live: st => { const q = aim(st); return `<b>${q.stall ? 'หนักเกิน แขนยกไม่ขึ้น' : `หมุนไปที่ ${q.want.toFixed(0)}°`}</b><span>พัลส์กว้าง ${(q.us / 1000).toFixed(2)} มิลลิวินาที</span>`; },
+  lab: { tasks: SERVO, io: st => ({ analog: n => n ? 300 : st.pot }), use: ['pot', 'load'], set: { load: 0, arm: 2, power: 'ext' } },
+  tick(st, dt) { go(st, dt); if (st.playing) st.ms = (st.ms + dt * 1000) % 36e5; },
+  live: st => { if (mine(st) && !st.sketch) return idle; const q = aim(st); return `<b>${q.stall ? 'หนักเกิน แขนยกไม่ขึ้น' : `หมุนไปที่ ${q.want.toFixed(0)}°`}</b><span>พัลส์กว้าง ${(q.us / 1000).toFixed(2)} มิลลิวินาที</span>`; },
   live_: { code: st => codeBox('โค้ดในบอร์ด', CODE(st), act(st)) },
   parts: [
     { id: 'servo', key: 1, name: 'เซอร์โว SG90', en: 'SG90 servo', at: [1.8, 2.1, .6], text: 'ขยายจากของจริงและทำเปลือกให้ใส หมุนได้ 0–180 องศา' },

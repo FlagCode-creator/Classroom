@@ -65,6 +65,21 @@ export const TRADES = {
 /** บทที่พร้อมเรียนของช่าง t; c = ลำดับหมวด n = จำนวนชิ้นส่วน */
 export const ready = t => TRADES[t].chapters.flatMap(([, ls], c) => ls.filter(l => l[1]).map(l => ({ id: l[1], n: l[2], c })));
 
+/** ค้นหาบทจากทุกช่าง: ทุกคำต้องอยู่ในชื่อบท หมวด ชื่อช่าง หรือรหัสบท ชื่อบทตรงขึ้นก่อน */
+const flat = s => s.toLowerCase().replace(/[\s-]+/g, '');
+export function find(q) {
+  const words = q.trim().split(/\s+/).map(flat).filter(Boolean); if (!words.length) return [];
+  return Object.entries(TRADES).flatMap(([t, T]) => T.chapters.flatMap(([c, ls]) => ls.filter(l => l[1]).map(([name, id]) => ({ t, id, name, in: `${T.name} · ${c}`, own: flat(name + id), all: flat(name + id + c + T.name + T.tag) }))))
+    .filter(l => words.every(w => l.all.includes(w))).sort((a, b) => words.every(w => b.own.includes(w)) - words.every(w => a.own.includes(w)));
+}
+/** ช่องค้นหา: ผลอยู่ใน out ลิงก์เริ่มจาก base; when(มีคำค้นไหม) ให้ผู้เรียกซ่อนส่วนอื่น */
+export function finder(input, out, base, when = () => {}) {
+  input.oninput = () => {
+    const q = input.value.trim(), L = find(q);
+    out.innerHTML = !q ? '' : L.length ? L.slice(0, 30).map(l => `<a href="${base}${l.t}/#${l.id}"><b>${l.name}</b><small>${l.in}</small></a>`).join('') : '<p>ไม่พบบทที่ตรงกับคำนี้ ลองใช้คำสั้นลง</p>'; when(!!q);
+  };
+}
+
 /** จำบทที่เรียนจบไว้ในเครื่องของนักเรียน */
 export const store = {
   get() { try { return JSON.parse(localStorage.getItem('chang.done')) || {}; } catch { return {}; } },

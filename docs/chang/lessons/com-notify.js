@@ -3,6 +3,8 @@ import { codeBox, jumper } from './board-kit.js';
 import { esp, rails, router, phone, flyer, waves, ESP } from './mcu-kit.js';
 import { ink } from './show-kit.js';
 import { ease } from './chassis-kit.js';
+import { ALERT, textOf } from './lab-esp-kit.js';
+import { mine, go, fresh, idle, level, joined } from './lab-kit.js';
 
 export const watch = () => ({ t: 0, was: 0, last: -1e9, next: 0, fly: [], msgs: [], sent: 0, opens: 0, skip: 0 });
 /** เดินเวลา dt วินาที: ตัดสินว่าจะแจ้งเตือนหรือไม่ */
@@ -14,6 +16,13 @@ export function guard(p, st, dt) {
   if (send) { p.last = p.t; p.sent++; if (st.fault === 'none') p.fly.push(0); }
   p.fly = p.fly.map(u => u + dt / 1.6).filter(u => { if (u >= 1) { p.msgs.push(p.t); if (p.msgs.length > 40) p.msgs.shift(); } return u < 1; });
   return p;
+}
+/** ห้องลองโค้ด: ข้อความที่โค้ดของผู้เรียนส่ง เก็บคู่กับเวลาใน text */
+const inbox = st => st.box ??= { ...watch(), text: [], due: [] };
+function mail(st, dt) {
+  if (fresh(st)) st.box = null; go(st, dt); const p = inbox(st); if (!st.playing || !st.sketch) return; p.t += dt;
+  const open = st.door === 'open' ? 1 : 0; if (open && !p.was) p.opens++; p.was = open;
+  p.fly = p.fly.map(u => u + dt / 1.6).filter(u => { if (u >= 1) { p.msgs.push(p.t); p.text.push(p.due.shift()); if (p.msgs.length > 40) { p.msgs.shift(); p.text.shift(); } } return u < 1; });
 }
 const CODE = st => ['const int DOOR = 27;', 'bool was = false;', 'unsigned long last = 0;', '', 'void loop() {', '  bool open = digitalRead(DOOR);', ...(st.mode === 'edge' ? [`  if (open && !was && millis() - last > ${st.rest}000) {`, '    notify("ประตูห้องคอมเปิด");', '    last = millis();', '  }', '  was = open;               // จำสถานะไว้เทียบ'] : ['  if (open) {', '    notify("ประตูห้องคอมเปิด");', '    delay(1000);', '  }                         // เปิดค้าง ส่งไม่หยุด', '']), '}', 'void notify(String m) {', '  http.begin("https://api.telegram.org/bot<TOKEN>/sendMessage");', '  http.POST("chat_id=...&text=" + m);', '}'], act = st => st.p.fly.some(u => u < .4) ? [13, 14] : st.door === 'open' ? [5, 6] : [5, 10];
 const hh = t => { const s = 32400 + Math.floor(t); return [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':'); };
@@ -27,10 +36,10 @@ function build(root, st) {
   add(lf, box(1, .34, .34, .05), mat(0xf6f4ee), { at: [3.6, 9.05, .36], part: 'magnet' }); const rd = group(dr, { at: [1.4, 9.55, .58], part: 'reed' }); add(rd, box(1, .34, .34, .05), mat(0xf6f4ee), { at: [0, 0, 0] }); const lamp = new THREE.MeshBasicMaterial({ color: 0x35e07f, toneMapped: false }); add(rd, new THREE.SphereGeometry(.1, 12, 8), lamp, { at: [.3, 0, .18], hull: false });
   jumper(root, B(5), [2.1, 9.5, -4.9], 0x3aa65a, { lift: 1.4, plug: false }); jumper(root, h(20, 'b-'), [1.9, 9.5, -4.9], 0x23262d, { lift: 1.8, plug: false });
   const R = [6.6, 0, -7], rl = router(root, R), A = [cx + 3.4, Y + .5, 0], RT = [R[0], 4.4, R[2] - 1.4], P = [9, 7.4, .6];
-  const scr = phone(root, [9, 0, 1.2], (g, w, H2, p = watch()) => { g.fillStyle = '#dfeaf2'; g.fillRect(0, 0, w, H2); g.fillStyle = '#2a7ab8'; g.fillRect(0, 0, w, 190); ink(g, 'แจ้งเตือนห้องคอม', w / 2, 130, 52, '#fff', 'center', 700); ink(g, '09:41', 40, 60, 28, '#fff'); const m = p.msgs.slice(-6); m.forEach((t, i) => { const y = 230 + i * 165; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(36, y, w - 110, 138, 26); g.fill(); ink(g, 'ประตูห้องคอมเปิด', 66, y + 62, 42, '#b3241c', 'left', 700); ink(g, hh(t), 66, y + 112, 32, '#5b6b7a'); }); if (!m.length) ink(g, 'ยังไม่มีข้อความ', w / 2, 620, 40, '#5b6b7a', 'center'); if (p.msgs.length > 6) { g.fillStyle = '#e0452c'; g.beginPath(); g.arc(w - 60, 230, 48, 0, 7); g.fill(); ink(g, p.msgs.length + '', w - 60, 246, 44, '#fff', 'center', 700); } });
+  const scr = phone(root, [9, 0, 1.2], (g, w, H2, p = watch()) => { g.fillStyle = '#dfeaf2'; g.fillRect(0, 0, w, H2); g.fillStyle = '#2a7ab8'; g.fillRect(0, 0, w, 190); ink(g, 'แจ้งเตือนห้องคอม', w / 2, 130, 52, '#fff', 'center', 700); ink(g, '09:41', 40, 60, 28, '#fff'); const m = p.msgs.slice(-6), says = p.text?.slice(-6); m.forEach((t, i) => { const y = 230 + i * 165; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(36, y, w - 110, 138, 26); g.fill(); ink(g, says ? says[i].slice(0, 22) || '(ว่าง)' : 'ประตูห้องคอมเปิด', 66, y + 62, 42, '#b3241c', 'left', 700); ink(g, hh(t), 66, y + 112, 32, '#5b6b7a'); }); if (!m.length) ink(g, 'ยังไม่มีข้อความ', w / 2, 620, 40, '#5b6b7a', 'center'); if (p.msgs.length > 6) { g.fillStyle = '#e0452c'; g.beginPath(); g.arc(w - 60, 230, 48, 0, 7); g.fill(); ink(g, p.msgs.length + '', w - 60, 246, 44, '#fff', 'center', 700); } });
   const bell = group(root, { at: [9, 8.6, .6], part: 'phone' }), bm = mat(0xffb81a, 'gloss'); add(bell, new THREE.SphereGeometry(.55, 24, 14, 0, 7, 0, Math.PI / 2), bm); add(bell, cyl(.55, .5, .72), bm, { at: [0, -.25, 0] }); add(bell, new THREE.SphereGeometry(.16, 14, 10), bm, { at: [0, -.6, 0] });
   const F1 = [0, 1, 2].map(() => [flyer(root, A, RT, 1.4, 5), flyer(root, RT, P, 1.6, 5)]), wa = waves(root, A), wr = waves(root, RT); let a = 0, t = 0, key = '', ring = 0;
-  return { pick: id => id === 'door' ? { door: st.door === 'open' ? 'shut' : 'open' } : null, update(dt) { const p = st.p, ok = st.fault !== 'wifi'; t += st.playing ? dt : 0; a = ease(a, st.door === 'open' ? 1 : 0, dt, 6); lf.rotation.y = -a * 70 * D; lamp.color.set(st.door === 'open' ? 0xff3a24 : 0x35e07f); const k = p.msgs.length + ',' + (p.msgs.at(-1) || 0); if (k !== key) { if (p.msgs.length) ring = 1; key = k; scr.redraw(p); } ring = Math.max(0, ring - dt * .8); bell.visible = ring > 0; bell.rotation.z = Math.sin(t * 40) * .4 * ring; pw(1); net(ok ? 1 : Math.sin(t * 9) > 0 ? .8 : 0); rl.forEach((f, i) => f(i < 2 ? 1 : ok && Math.sin(t * (7 + i * 3)) > 0 ? 1 : .1)); wa(t, ok ? 1 : .25); wr(t + .3); F1.forEach(([x, y], i) => { const u = p.fly[i] ?? -1; x(u * 2); y(u * 2 - 1, 0x2f8fff); }); } };
+  return { pick: id => id === 'door' ? { door: st.door === 'open' ? 'shut' : 'open' } : null, update(dt) { const my = mine(st), p = my ? inbox(st) : st.p, ok = my ? joined(st) : st.fault !== 'wifi'; t += st.playing ? dt : 0; a = ease(a, st.door === 'open' ? 1 : 0, dt, 6); lf.rotation.y = -a * 70 * D; lamp.color.set(st.door === 'open' ? 0xff3a24 : 0x35e07f); const k = p.msgs.length + ',' + (p.msgs.at(-1) || 0) + my; if (k !== key) { if (p.msgs.length) ring = 1; key = k; scr.redraw(p); } ring = Math.max(0, ring - dt * .8); bell.visible = ring > 0; bell.rotation.z = Math.sin(t * 40) * .4 * ring; pw(1); net(ok ? 1 : Math.sin(t * 9) > 0 ? .8 : 0); rl.forEach((f, i) => f(i < 2 ? 1 : ok && Math.sin(t * (7 + i * 3)) > 0 ? 1 : .1)); wa(t, ok ? 1 : .25); wr(t + .3); F1.forEach(([x, y], i) => { const u = p.fly[i] ?? -1; x(u * 2); y(u * 2 - 1, 0x2f8fff); }); } };
 }
 
 const N = { door: 'shut', mode: 'edge', rest: 10, fault: 'none' };
@@ -39,8 +48,10 @@ export default {
   view: { from: [2, 15, 29], at: [.3, 4, -2], size: [27, 18] },
   hint: 'แตะประตูเพื่อเปิดหรือปิด',
   state: { ...N, p: watch() }, build,
-  tick(st, dt) { if (st.playing) guard(st.p, st, dt); },
-  live: st => `<b>${st.door === 'open' ? 'ประตูเปิดอยู่' : 'ประตูปิดสนิท'}</b><span>ส่งข้อความแล้ว ${st.p.sent} ครั้ง จากการเปิด ${st.p.opens} ครั้ง</span>`,
+  lab: { tasks: ALERT, set: { door: 'shut', fault: 'none' }, use: ['door'],
+    io: st => ({ board: 'esp', read: (n, m, t) => level(!(n === 27 && st.door === 'open'), m, t), http(q) { if (!/api\.telegram\.org\/bot.+\/sendMessage/.test(q.url)) return 404; const p = inbox(st); p.sent++; p.fly.push(0); p.due.push(textOf(q)); return 200; } }) },
+  tick(st, dt) { if (mine(st)) mail(st, dt); else if (st.playing) guard(st.p, st, dt); },
+  live: st => mine(st) && !st.sketch ? idle : mine(st) && !joined(st) ? '<b>กำลังต่อ Wi-Fi</b><span>รอก่อนเปิดประตู</span>' : `<b>${st.door === 'open' ? 'ประตูเปิดอยู่' : 'ประตูปิดสนิท'}</b><span>ส่งข้อความแล้ว ${(mine(st) ? inbox(st) : st.p).sent} ครั้ง จากการเปิด ${(mine(st) ? inbox(st) : st.p).opens} ครั้ง</span>`,
   live_: { code: st => codeBox('โค้ดในบอร์ด', CODE(st), act(st)) },
   parts: [
     { id: 'reed', key: 1, name: 'สวิตช์แม่เหล็ก', en: 'Reed switch', at: [0, .2, .2], text: 'แม่เหล็กอยู่ใกล้ วงจรต่อ แม่เหล็กห่าง วงจรขาด บอร์ดจึงรู้ว่าประตูเปิด' },

@@ -72,7 +72,7 @@ export default {
     { id: 'lifter', key: 1, name: 'ชุดปลดคลัตช์', en: 'Clutch lifter', at: [.2, -1.2, .2], text: 'ต่อกับคันเกียร์ เหยียบแล้วคลัตช์จากเอง จึงไม่ต้องมีคันบีบ' },
     { id: 'main', name: 'เพลาหลัก', en: 'Mainshaft', text: 'รับกำลังจากคลัตช์' },
     { id: 'counter', name: 'เพลารอง', en: 'Countershaft', text: 'ส่งกำลังออกสเตอร์หน้า' },
-    { id: 'gear1', key: 1, name: 'คู่เกียร์ 1', en: 'First gear pair', at: [0, 1.1, .5], text: '13 กับ 34 ฟัน แรงมากที่สุด' },
+    { id: 'gear1', key: 1, still: 2, name: 'คู่เกียร์ 1', en: 'First gear pair', at: [0, 1.1, .5], text: '13 กับ 34 ฟัน แรงมากที่สุด' },
     { id: 'gear2', name: 'คู่เกียร์ 2', en: 'Second gear pair', text: '18 กับ 28 ฟัน' },
     { id: 'gear3', name: 'คู่เกียร์ 3', en: 'Third gear pair', text: '22 กับ 25 ฟัน' },
     { id: 'gear4', name: 'คู่เกียร์ 4', en: 'Fourth gear pair', text: '24 กับ 22 ฟัน เพลารองหมุนเร็วกว่าเพลาหลัก' },
@@ -85,7 +85,7 @@ export default {
     { id: 'groove', name: 'ร่องลูกเบี้ยว', en: 'Drum grooves', text: 'คดซ้ายขวาเพื่อผลักก้ามปูทีละตัว จึงไม่มีทางเข้าสองเกียร์พร้อมกัน' },
     { id: 'star', name: 'ดาวล็อกตำแหน่ง', en: 'Detent star', text: 'ให้ลูกเบี้ยวหยุดตรงเกียร์พอดี' },
     { id: 'pedal', key: 1, name: 'คันเกียร์', en: 'Shift pedal', at: [2.2, .4, 2.6], text: 'เหยียบหน้าเพื่อขึ้นเกียร์ เหยียบหลังเพื่อลง' },
-    { id: 'sprocket', key: 1, name: 'สเตอร์หน้าและโซ่', en: 'Front sprocket and chain', at: [-.2, 1, .2], text: '14 ฟัน ส่งต่อไปล้อหลัง' },
+    { id: 'sprocket', key: 1, still: 1, name: 'สเตอร์หน้าและโซ่', en: 'Front sprocket and chain', at: [-.2, 1, .2], text: '14 ฟัน ส่งต่อไปล้อหลัง' },
     { id: 'bearing', name: 'ลูกปืนเพลา', en: 'Bearings', text: 'แตกแล้วหอนทุกเกียร์' },
     { id: 'case', name: 'แคร้งเครื่อง', en: 'Crankcase', text: 'น้ำมันเครื่องหล่อลื่นทั้งคลัตช์และเกียร์' }
   ],

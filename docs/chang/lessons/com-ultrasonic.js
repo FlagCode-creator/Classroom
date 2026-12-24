@@ -3,6 +3,8 @@ import { H, TOP, breadboard, jumper, codeBox, led, resistor } from './board-kit.
 import { uno, dpin, vpin, coder, module, UNO } from './mcu-kit.js';
 import { screen, ink } from './show-kit.js';
 import { ease } from './chassis-kit.js';
+import { SONAR, echo } from './lab-uno-kit.js';
+import { mine, go, typed, idle, pinOut } from './lab-kit.js';
 
 /** ความเร็วเสียง (เซนติเมตรต่อไมโครวินาที) ที่อุณหภูมิ T */
 export const sound = T => (331.3 + .606 * T) / 10000;
@@ -25,9 +27,9 @@ function build(root, st) {
   // วงคลื่นเสียง
   const ring = (n, c) => Array.from({ length: n }, () => { const q = new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, toneMapped: false }); return add(root, new THREE.TorusGeometry(1, .035, 8, 48), q, { rot: [0, H, 0], hull: false, shadow: false, part: 'wave' }); }), go = ring(4, 0xff7a1a), bk = ring(4, 0x2f8fff);
   const L = [[3, 0x35e07f, 'g'], [7, 0xffc21a, 'y'], [11, 0xff2a1a, 'r']].map(([c, col]) => { const l = led(root, h(c, 'e'), h(c + 1, 'e'), col, 'leds'); resistor(root, h(c, 'c'), h(c - 2 < 0 ? 0 : c - 2, 'c'), 220, 'leds'); return l; }); [10, 11, 12].forEach((p, i) => jumper(root, dpin(p), h([1, 5, 9][i], 'a'), [0x35a56b, 0xf0c02e, 0xd8402c][i], { lift: 3.4 + i * .3 }));
-  const scr = screen(root, { at: [8.6, 4.8, -8.6], w: 11, h: 4.4, px: 90, leg: 2, part: 'screen', draw: (g, w, hh, q = { read: 0, us: 0, why: '' }) => { g.fillStyle = '#13202c'; g.fillRect(0, 0, w, hh); ink(g, 'ระยะที่วัดได้', 30, 56, 38, '#ffd58a'); ink(g, q.why ? 'อ่านไม่ได้' : q.read.toFixed(1) + ' ซม.', 30, 190, 110, q.why ? '#ff7a5a' : '#fff'); ink(g, q.why ? 'เวลา 0' : `${q.us.toFixed(0)} × 0.0343 ÷ 2`, 30, 280, 46, '#9fd8ff'); const c = { red: '#e0452c', yellow: '#e0a02c', green: '#35b06a', none: '#4a5a6a' }[q.zone]; g.fillStyle = c || '#4a5a6a'; g.fillRect(30, hh - 70, (w - 60) * clamp((q.read || 0) / 400), 34); } });
+  const scr = screen(root, { at: [8.6, 4.8, -8.6], w: 11, h: 4.4, px: 90, leg: 2, part: 'screen', draw: (g, w, hh, q = { read: 0, us: 0, why: '' }) => { g.fillStyle = '#13202c'; g.fillRect(0, 0, w, hh); ink(g, q.mine ? 'ระยะจริงของวัตถุ' : 'ระยะที่วัดได้', 30, 56, 38, '#ffd58a'); ink(g, q.why ? 'อ่านไม่ได้' : q.read.toFixed(1) + ' ซม.', 30, 190, 110, q.why ? '#ff7a5a' : '#fff'); ink(g, q.mine ? 'โค้ดต้องวัดให้ได้ค่านี้' : q.why ? 'เวลา 0' : `${q.us.toFixed(0)} × 0.0343 ÷ 2`, 30, 280, 46, '#9fd8ff'); const c = { red: '#e0452c', yellow: '#e0a02c', green: '#35b06a', none: '#4a5a6a' }[q.zone]; g.fillStyle = c || '#4a5a6a'; g.fillRect(30, hh - 70, (w - 60) * clamp((q.read || 0) / 400), 34); } });
   let d = st.dist, key = '';
-  return { update(dt) { const q = measure(st); d = ease(d, st.dist, dt, 8); const x = X0 + d * K, k = [st.dist, st.temp, st.face, st.tilt].join(); if (k !== key) { key = k; scr(q); } ob.position.set(x, 0, -.4); ob.rotation.y = -st.tilt * D; hard.visible = st.face === 'hard'; soft.visible = !hard.visible; cd('วัดระยะ', CODE, act(st)); const T = st.t / .8, out = clamp(T * 2), back = clamp(T * 2 - 1), draw = (r, i, xx, on, o) => { r.visible = on; r.position.set(xx, 2.4, -.4); r.scale.setScalar(.8 + o * 1.7); r.material.opacity = (1 - o * .5) * (1 - i * .2); }; go.forEach((r, i) => { const s = out - i * .06; draw(r, i, X0 + s * d * K, st.t < .8 && s > 0 && out < 1, s * Math.min(1, d / 120)); }); bk.forEach((r, i) => { const s = back - i * .06, x1 = X0 + (1 - s) * d * K; draw(r, i, x1, st.t < .8 && s > 0 && back < 1 && !q.why, .6 * (1 - s) * Math.min(1, d / 120)); if (st.tilt > 25 && s > 0 && back < 1) { r.visible = true; r.position.set(x1, 2.4, -.4 + s * 6); r.material.opacity = 1 - s; } }); L[0].set(q.zone === 'green' ? 1 : 0); L[1].set(q.zone === 'yellow' ? 1 : 0); L[2].set(q.zone === 'red' ? 1 : 0); } };
+  return { update(dt) { const q = measure(st), my = mine(st); d = ease(d, st.dist, dt, 8); const x = X0 + d * K, k = [st.dist, st.temp, st.face, st.tilt, my].join(); if (k !== key) { key = k; scr(my ? { ...q, mine: 1, read: st.dist, zone: 'none' } : q); } ob.position.set(x, 0, -.4); ob.rotation.y = -st.tilt * D; hard.visible = st.face === 'hard'; soft.visible = !hard.visible; cd(...my ? typed(st) : ['วัดระยะ', CODE, act(st)]); const T = st.t / .8, out = clamp(T * 2), back = clamp(T * 2 - 1), draw = (r, i, xx, on, o) => { r.visible = on; r.position.set(xx, 2.4, -.4); r.scale.setScalar(.8 + o * 1.7); r.material.opacity = (1 - o * .5) * (1 - i * .2); }; go.forEach((r, i) => { const s = out - i * .06; draw(r, i, X0 + s * d * K, st.t < .8 && s > 0 && out < 1, s * Math.min(1, d / 120)); }); bk.forEach((r, i) => { const s = back - i * .06, x1 = X0 + (1 - s) * d * K; draw(r, i, x1, st.t < .8 && s > 0 && back < 1 && !q.why, .6 * (1 - s) * Math.min(1, d / 120)); if (st.tilt > 25 && s > 0 && back < 1) { r.visible = true; r.position.set(x1, 2.4, -.4 + s * 6); r.material.opacity = 1 - s; } }); ['green', 'yellow', 'red'].forEach((z, i) => L[i].set(my ? pinOut(st, 10 + i) : q.zone === z ? 1 : 0)); } };
 }
 
 const N = { dist: 60, temp: 25, face: 'hard', tilt: 0, t: 0 };
@@ -36,8 +38,9 @@ export default {
   view: { from: [2, 18, 28], at: [3.6, 2, -2.4], size: [31, 19] },
   hint: 'คลื่นในภาพช้ากว่าจริงหลายร้อยเท่า',
   state: { ...N, dist: 120 }, build,
-  tick(st, dt) { if (st.playing) st.t = (st.t + dt / 2.4) % 1; },
-  live: st => { const q = measure(st); return `<b>${q.why ? 'อ่านค่าไม่ได้' : q.read.toFixed(1) + ' เซนติเมตร'}</b><span>${st.t < .4 ? 'เสียงกำลังวิ่งไป' : st.t < .8 ? 'เสียงกำลังวิ่งกลับ' : 'คำนวณระยะ'}</span>`; },
+  lab: { tasks: SONAR, io: st => ({ pulse: (n, v, S) => echo(measure(st).us, n, v, S) }), use: ['dist'], set: { face: 'hard', tilt: 0, temp: 20 } },
+  tick(st, dt) { go(st, dt); const S = st.sketch; if (st.playing) st.t = mine(st) && !(S && S.time - S.pins[7].fell < 400) ? .9 : (st.t + dt / 2.4) % 1; },
+  live: st => { if (mine(st)) return st.sketch ? `<b>วัตถุห่าง ${st.dist} เซนติเมตร</b><span>ไฟที่ติด: ${['เขียว', 'เหลือง', 'แดง'].filter((_, i) => pinOut(st, 10 + i)).join(' ') || 'ไม่มี'}</span>` : idle; const q = measure(st); return `<b>${q.why ? 'อ่านค่าไม่ได้' : q.read.toFixed(1) + ' เซนติเมตร'}</b><span>${st.t < .4 ? 'เสียงกำลังวิ่งไป' : st.t < .8 ? 'เสียงกำลังวิ่งกลับ' : 'คำนวณระยะ'}</span>`; },
   live_: { code: st => codeBox('โค้ดในบอร์ด', CODE, act(st)) },
   parts: [
     { id: 'sonar', key: 1, name: 'เซนเซอร์ HC-SR04', en: 'HC-SR04', at: [2.6, 3.2, -3.3], text: 'ขยายจากของจริง วัดได้ 2–400 เซนติเมตร' },

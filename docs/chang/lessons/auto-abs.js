@@ -64,7 +64,7 @@ export default {
   live: st => { const b = st.b; return `<b>${b.v < .3 ? `หยุดแล้ว ใช้ระยะ ${b.dist.toFixed(1)} ม.` : `${(b.v * 3.6).toFixed(0)} กม./ชม. ลื่น ${(b.slip * 100).toFixed(0)}%`}</b><span>${b.v < .3 ? 'กำลังเริ่มรอบใหม่' : b.slip > .6 ? 'ล้อล็อก บังคับทิศไม่ได้' : st.abs === 'on' && st.fault === 'none' && st.brake > 0 ? TH[b.phase] : 'ล้อยังหมุน'}</span>`; },
   parts: [
     { id: 'wheel', name: 'ล้อ', en: 'Wheel', text: 'แถบสีเหลืองช่วยดูว่าล้อหมุนหรือล็อก' },
-    { id: 'tyre', key: 1, name: 'ยาง', en: 'Tyre', at: [-1.8, 2.2, .8], text: 'ยึดถนนดีที่สุดตอนลื่นราว 15% ล็อกแล้วแรงยึดลดลงและเลี้ยวไม่ได้' },
+    { id: 'tyre', key: 1, still: 2, name: 'ยาง', en: 'Tyre', at: [0.18, 1.5, -2.55], text: 'ยึดถนนดีที่สุดตอนลื่นราว 15% ล็อกแล้วแรงยึดลดลงและเลี้ยวไม่ได้' },
     { id: 'disc', name: 'จานเบรก', en: 'Disc', text: 'รับแรงบีบจากคาลิปเปอร์' },
     { id: 'tone', key: 1, still: 1, name: 'จานฟันวัดความเร็ว', en: 'Tone ring', at: [-.6, -.7, .2], text: 'หมุนไปกับล้อ 44 ฟัน' },
     { id: 'sensor', key: 1, name: 'เซนเซอร์ความเร็วล้อ', en: 'Wheel speed sensor', at: [.3, .8, .2], text: 'นับฟันที่ผ่าน เปื้อนผงเหล็กแล้วอ่านผิด ไฟ ABS ติด' },
