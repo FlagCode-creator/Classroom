@@ -57,8 +57,25 @@ export function mat(color, finish = 'plastic', opt = {}) {
   const F = FINISH[finish], M = F.coat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   const m = skin(new M({ color, metalness: F.m, roughness: F.r, ...(F.coat ? { clearcoat: F.coat, clearcoatRoughness: .12 } : {}), ...opt }), F);
   if (opt.transparent) m.depthWrite = false;
+  if (!F.coat && !F.wood && !Object.keys(opt).length) m.userData.kind = KINDS.indexOf(finish);
   if (key) cache.set(key, m);
   return m;
+}
+const KINDS = Object.keys(FINISH);
+let all;
+/** วัสดุก้อนเดียวแทนผิวไม่เคลือบทุกชนิด: จุดยอดแต่ละจุดบอกสีและชนิดผิวเองใน aC (r, g, b, ลำดับใน FINISH) ใช้กับชิ้นที่รวมแล้ว ลดจำนวนครั้งที่วาด */
+export function fused() {
+  if (all) return all;
+  const L = Object.values(FINISH), uT = { value: L.map(F => new THREE.Vector3(...F.f)) }, uS = { value: L.map(F => new THREE.Vector4(F.m, F.r, F.b, F.v)) }, vary = 'varying vec3 vC, vF; varying vec4 vS;\n';
+  all = skin(new THREE.MeshStandardMaterial(), FINISH.plastic); const base = all.onBeforeCompile;
+  all.onBeforeCompile = s => {
+    base(s); Object.assign(s.uniforms, { uT, uS });
+    s.vertexShader = `attribute vec4 aC; uniform vec3 uT[${L.length}]; uniform vec4 uS[${L.length}];\n` + vary + s.vertexShader.replace('vO = position;', 'vO = position; vC = aC.rgb; int k = int(aC.w * 65535. + .5); vF = uT[k]; vS = uS[k];');
+    s.fragmentShader = vary + s.fragmentShader.replace('uniform vec3 uF; uniform float uB, uV;', '\n#define uF vF\n#define uB vS.z\n#define uV vS.w\n')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vC;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vS.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vS.x;');
+  };
+  all.customProgramCacheKey = () => 'fused';
+  return all;
 }
 /** เนื้อโปร่งใสที่เปลี่ยนสีได้ระหว่างเล่น เช่น แก๊ส */
 export const clear = (color, opacity, opt = {}) => new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false, roughness: .25, ...opt });

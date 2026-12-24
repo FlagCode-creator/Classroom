@@ -1,8 +1,10 @@
-import { THREE, clamp, group } from '../kit.js';
+import { THREE, clamp, group, paint } from '../kit.js';
 import { ease } from './chassis-kit.js';
 import { makeCar } from './car-kit.js';
 
 const VIEW = { from: [-17, 11, 27], at: [0, 4.4, 0], size: [25, 15.5] };
+/** สีรถ: ชื่อ, สี */
+const PAINT = { blue: ['น้ำเงิน', 0x2470b6], red: ['แดง', 0xc4241c], white: ['ขาว', 0xf3f4f2], gray: ['เทาเข้ม', 0x4a515c], orange: ['ส้ม', 0xe8701a], green: ['เขียว', 0x2b7d55] };
 export const SHOW = { all: 'ทั้งคัน', body: 'ตัวถัง', cabin: 'ห้องโดยสาร', engine: 'เครื่องยนต์', under: 'ใต้ท้องรถ' };
 /** ป้ายที่ขึ้นในแต่ละมุมมอง ไม่ให้แน่นเกินไป */
 const TAGS = {
@@ -19,29 +21,41 @@ const smooth = t => t * t * (3 - 2 * t);
 export const part = (e, t0) => smooth(clamp((e - t0) / .62));
 
 function build(root, st) {
-  const car = group(root), list = makeCar(car), at = new THREE.Vector3(...VIEW.at), look = new THREE.Vector3(...VIEW.from).sub(at).normalize();
+  const car = group(root), rig = makeCar(car), { list } = rig, at = new THREE.Vector3(...VIEW.at), look = new THREE.Vector3(...VIEW.from).sub(at).normalize();
   const right = new THREE.Vector3(0, 1, 0).cross(look).normalize(), up = look.clone().cross(right), all = new THREE.Box3(), b = new THREE.Box3(), v = new THREE.Vector3();
   const [w, h] = VIEW.size, top = h * .46, bot = -h * .35, far = new THREE.Vector3(...VIEW.from).distanceTo(at);
-  let eye = at.y;   // ความสูงที่กล้องมอง เลื่อนตามรถให้ภาพอยู่กลางกรอบ และหมุนรอบตัวรถเสมอ
+  const Y = new THREE.Vector3(0, 1, 0), turned = () => st.show === 'cabin' ? -1.25 : 0;   // ห้องโดยสารหันคอนโซลมาหากล้อง
+  let yaw = turned(), eye = at.y;   // ความสูงที่กล้องมอง เลื่อนตามรถให้ภาพอยู่กลางกรอบ และหมุนรอบตัวรถเสมอ
   let cur = st.e / 100, held = null, scale = 1, was = st.e;
   const pos = new THREE.Vector3(), goal = new THREE.Vector3();
   /** ย่อขยายรถให้ทุกชิ้นที่เห็นอยู่พอดีจอ ชิ้นล่างสุดแตะพื้นเสมอ */
   function fit(dt) {
-    all.makeEmpty(); for (const p of list) if (p.g.visible) all.union(b.copy(p.box).translate(p.now));
+    yaw = ease(yaw, turned(), dt, 5); all.makeEmpty(); for (const p of list) if (p.g.visible) all.union(b.copy(p.box).translate(p.now));
     const cx = (all.min.x + all.max.x) / 2, cz = (all.min.z + all.max.z) / 2; let R = 0, U = 0, L = 0; const off = eye * look.y;
-    for (const p of list) if (p.g.visible) { b.copy(p.box).translate(p.now); for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z); v.x -= cx; v.y -= all.min.y; v.z -= cz; const k = far / (far + off - v.dot(look) * scale), u = v.dot(up) * k; R = Math.max(R, Math.abs(v.dot(right)) * k); U = Math.max(U, u); L = Math.max(L, -u); } }
+    for (const p of list) if (p.g.visible) { b.copy(p.box).translate(p.now); for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z); v.x -= cx; v.y -= all.min.y; v.z -= cz; v.applyAxisAngle(Y, yaw); const k = far / (far + off - v.dot(look) * scale), u = v.dot(up) * k; R = Math.max(R, Math.abs(v.dot(right)) * k); U = Math.max(U, u); L = Math.max(L, -u); } }
     const s = Math.min(w * .47 / R, (top - bot) / (U + L), 4.2); eye = ease(eye, (s * (U - L) - top - bot) / 2 / up.y, dt, 5);
-    scale = ease(scale, s, dt, 5); goal.set(-cx * s, -all.min.y * s, -cz * s); pos.set(ease(pos.x, goal.x, dt, 5), ease(pos.y, goal.y, dt, 5), ease(pos.z, goal.z, dt, 5));
-    car.scale.setScalar(scale); car.position.copy(pos);
+    scale = ease(scale, s, dt, 5); goal.set(-cx * s, -all.min.y * s, -cz * s).applyAxisAngle(Y, yaw); pos.set(ease(pos.x, goal.x, dt, 5), ease(pos.y, goal.y, dt, 5), ease(pos.z, goal.z, dt, 5));
+    car.rotation.y = yaw; car.scale.setScalar(scale); car.position.copy(pos);
   }
+  // วงจอดรถบนพื้น
+  const { tex } = paint(1024, 1024, (c, w) => {
+    const m = w / 2, f = c.createRadialGradient(m, m, 0, m, m, m * .96); f.addColorStop(0, 'rgba(255,255,255,.75)'); f.addColorStop(.7, 'rgba(255,255,255,.35)'); f.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = f; c.beginPath(); c.arc(m, m, m * .96, 0, 7); c.fill();
+    c.strokeStyle = '#c4241c'; c.lineWidth = 7; c.globalAlpha = .55; c.beginPath(); c.arc(m, m, m * .92, 0, 7); c.stroke(); c.strokeStyle = '#7a5c36'; c.lineWidth = 2; c.beginPath(); c.arc(m, m, m * .87, 0, 7); c.stroke();
+    for (let i = 0; i < 72; i++) { const a = i / 36 * Math.PI, r = i % 6 ? .895 : .84; c.lineWidth = i % 6 ? 2 : 5; c.beginPath(); c.moveTo(m + Math.cos(a) * m * .87, m + Math.sin(a) * m * .87); c.lineTo(m + Math.cos(a) * m * r, m + Math.sin(a) * m * r); c.stroke(); }
+  });
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(25, 25), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); pad.rotation.x = -Math.PI / 2; pad.position.y = -.015; pad.renderOrder = -1; pad.raycast = () => {}; root.add(pad);
+  // เส้นประบอกแนวที่แต่ละชิ้นเลื่อนออกมา
+  const way = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(list.length * 6), 3)), new THREE.LineDashedMaterial({ color: 0x7a5c36, dashSize: .14, gapSize: .1, transparent: true, opacity: .55, depthWrite: false })); way.frustumCulled = false; way.raycast = () => {}; car.add(way);
+  function ways() { const a = way.geometry.attributes.position; way.visible = st.show !== 'all' && cur > .05; if (!way.visible) return; list.forEach((p, i) => { p.box.getCenter(v); a.setXYZ(i * 2, v.x, v.y, v.z); if (p.g.visible) v.add(p.g.position); a.setXYZ(i * 2 + 1, v.x, v.y, v.z); }); a.needsUpdate = true; way.computeLineDistances(); }
+  let hue = '', clock = 0;
   const home = () => list.forEach(p => p.pull.set(0, 0, 0));
   const drag = {
     through: new THREE.Vector3(),
     can: () => true,
     start(id, o) { let g = o; while (g && !list.some(p => p.g === g)) g = g.parent; held = list.find(p => p.g === g); if (!held) return false; held.g.updateMatrixWorld(true); b.setFromObject(held.g).getCenter(drag.through); held.from = held.pull.clone(); held.p0 = null; st.last = id; return true; },
-    move(p) { held.p0 ??= p.clone(); held.pull.copy(p).sub(held.p0).divideScalar(scale).add(held.from); },
+    move(p) { held.p0 ??= p.clone(); held.pull.copy(p).sub(held.p0).divideScalar(scale).applyAxisAngle(Y, -yaw).add(held.from); },
     // วางใกล้ที่เดิมของชิ้นนั้น ถือว่าใส่กลับ
-    end(near) { const h = held; held = null; if (h && (!near || near(h.p0.clone().addScaledVector(h.from, -scale)) < .6)) h.pull.set(0, 0, 0); }
+    end(near) { const h = held; held = null; if (h && (!near || near(h.p0.clone().add(h.from.clone().multiplyScalar(-scale).applyAxisAngle(Y, yaw))) < .6)) h.pull.set(0, 0, 0); }
   };
   return {
     drag, reset: home, eye: () => eye,
@@ -51,7 +65,9 @@ function build(root, st) {
       if (st.e === 0 && was > 0) home(); was = st.e;   // ประกอบคืนทั้งคัน ชิ้นที่ลากออกไปกลับด้วย
       const shut = cur < .01 && !list.some(p => p === held || p.pull.lengthSq() > 0);   // ปิดฝากระโปรงอยู่ ไม่ต้องวาดเครื่องยนต์
       for (const p of list) { p.g.visible = p.grp === st.show || st.show === 'all' && !(shut && p.grp === 'engine'); p.now.copy(p.off).multiplyScalar(part(cur, p.t0)); v.copy(p.now).add(p.pull); if (p === held || !dt) p.g.position.copy(v); else p.g.position.lerp(v, 1 - Math.exp(-dt * 12)); }
-      fit(dt);
+      fit(dt); ways();
+      if (hue !== st.paint) rig.paint(PAINT[hue = st.paint][1]);
+      clock += dt; rig.lights(st.lamp !== 'off', st.lamp === 'haz' && clock % .9 < .45);
     }
   };
 }
@@ -125,7 +141,7 @@ const count = l => l.length;
 export default {
   id: 'car', title: 'รถทั้งคัน แยกชิ้นส่วน', en: 'Whole car, exploded view',
   view: VIEW, slide: 'e', hint: 'ลากชิ้นส่วนออกมาได้ ลากที่ว่างเพื่อหมุน',
-  state: { e: 0, show: 'all', auto: 'off', t: 0, last: '' },
+  state: { e: 0, show: 'all', auto: 'off', paint: 'blue', lamp: 'off', t: 0, last: '' },
   build,
   tick(st, dt) { if (!st.playing || st.auto !== 'on') return; st.t += dt; st.e = Math.round(50 - 50 * Math.cos(st.t * .7)); },
   live: st => `<b>${st.e === 0 ? 'ประกอบครบ' : st.e === 100 ? 'แยกครบทุกชิ้น' : `แยกแล้ว ${st.e}%`}</b><span>${SHOW[st.show]} ${st.show === 'all' ? parts.length : LIST[st.show].length} ชิ้นส่วน</span>`,
@@ -148,7 +164,9 @@ export default {
   controls: [
     { type: 'range', key: 'e', label: 'แยกส่วน', min: 0, max: 100, step: 1, fmt: v => v + '%', run: (st, v) => { st.e = v; st.auto = 'off'; } },
     { type: 'seg', key: 'show', label: 'ดูเฉพาะ', options: Object.entries(SHOW) },
-    { type: 'seg', key: 'auto', label: 'แยกและประกอบให้ดูเอง', options: [['off', 'หยุด'], ['on', 'เล่นวน']], run: (st, v) => { st.auto = v; if (v === 'on') { st.t = Math.acos(1 - st.e / 50) / .7; st.playing = true; } } }
+    { type: 'seg', key: 'auto', label: 'แยกและประกอบให้ดูเอง', options: [['off', 'หยุด'], ['on', 'เล่นวน']], run: (st, v) => { st.auto = v; if (v === 'on') { st.t = Math.acos(1 - st.e / 50) / .7; st.playing = true; } } },
+    { type: 'seg', key: 'paint', label: 'สีรถ', options: Object.entries(PAINT).map(([k, [n]]) => [k, n]) },
+    { type: 'seg', key: 'lamp', label: 'ไฟรถ', options: [['off', 'ปิด'], ['on', 'เปิดไฟหน้า'], ['haz', 'ไฟฉุกเฉิน']] }
   ],
   readout: st => ({
     big: [st.e + '%', st.e === 0 ? 'ประกอบครบ' : 'ระยะที่แยกออก'],

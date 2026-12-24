@@ -22,7 +22,7 @@ export function makeWheel(parent, { R = 2, r = 1.28, w = 1.25, part = 'wheel', t
   const { rubber, steel, hole } = metals(), g = group(parent, { at, rot, part }), t = group(g, { rot: [H, 0, 0], part: tyre }), h = w / 2;
   const rib = [.62, .22, -.22, -.62].flatMap(q => [[R, h * q + .045], [R - .07, h * q + .03], [R - .07, h * q - .03], [R, h * q - .045]]).reverse();
   add(t, lathe([[r - .04, -h * .8], [r + .08, -h * .98], [mix(r, R, .55), -h * 1.08], [R - .12, -h * .96], [R - .02, -h * .8], ...rib, [R - .02, h * .8], [R - .12, h * .96], [mix(r, R, .55), h * 1.08], [r + .08, h * .98], [r - .04, h * .8]], 72), rubber);
-  many(t, box(.05, .22, .05, .01), hole, [-1, 1].flatMap(s => Array.from({ length: 44 }, (_, i) => { const a = i / 22 * Math.PI; return [(R - .03) * Math.cos(a), s * h * .78, (R - .03) * Math.sin(a), 0, -a, s * .5]; })), { hull: false, shadow: false });
+  many(t, new THREE.BoxGeometry(.05, .22, .05), hole, [-1, 1].flatMap(s => Array.from({ length: 44 }, (_, i) => { const a = i / 22 * Math.PI; return [(R - .03) * Math.cos(a), s * h * .78, (R - .03) * Math.sin(a), 0, -a, s * .5]; })), { hull: false, shadow: false });
   const alloy = mat(0xd5dade, 'turned'), dark = mat(0x5b636e, 'cast', { side: THREE.DoubleSide });
   add(g, lathe([[r - .16, -h * .78], [r - .02, -h * .84], [r + .02, -h * .74], [r - .14, -h * .5], [r - .14, h * .5], [r + .02, h * .74], [r - .02, h * .86], [r - .1, h * .8]], 60), dark, { rot: [H, 0, 0] });
   add(g, ring(r, r - .12, .1), alloy, { at: [0, 0, h * .8] });
@@ -35,7 +35,7 @@ export function makeWheel(parent, { R = 2, r = 1.28, w = 1.25, part = 'wheel', t
 export function makeDisc(parent, { R = 2.6, ri = 1.35, t = .42, part = 'disc', at, rot } = {}) {
   const g = group(parent, { at, rot, part }), face = new THREE.MeshStandardMaterial({ color: 0xc3c9cf, metalness: .85, roughness: .34 }), iron = mat(0x6d747e, 'cast');
   for (const s of [-1, 1]) add(g, ring(R, ri, t * .3), face, { at: [0, 0, s * t * .35] });
-  many(g, box(R - ri - .06, .05, t * .44, .01), iron, around(40, (R + ri) / 2, 0, a => [0, 0, a]), { hull: false });
+  many(g, new THREE.BoxGeometry(R - ri - .06, .05, t * .44), iron, around(40, (R + ri) / 2, 0, a => [0, 0, a]), { hull: false });
   many(g, cyl(.055, t * 1.02, .055, 12), metals().hole, [0, 1, 2].flatMap(k => around(16, ri + (R - ri) * (.25 + k * .25), 0, () => [H, 0, 0], k * .13)), { hull: false, shadow: false });
   return { g, face };
 }

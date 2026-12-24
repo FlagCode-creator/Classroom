@@ -8,7 +8,8 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const main = $('#main'), load = $('#load'), trade = document.body.dataset.trade;
 const icon = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = {
-  plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', turn: 'M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7', home: 'M4 11l8-7 8 7M6 10v10h12V10', tag: 'M3 12V4h8l10 10-8 8zM7.500 8.500h.01',
+  plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', turn: 'M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7', home: 'M4 11l8-7 8 7M6 10v10h12V10', tag: 'M3 12V4h8l10 10-8 8zM7.500 8.500h.01', dots: 'M5 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0', notag: 'M3 12V4h8l10 10-8 8zM7.500 8.500h.01M21 3L3 21',
+  full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', exit: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   pause: 'M8 5v14M16 5v14', play: 'M7 4l13 8-13 8z', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', ok: 'M4 12.500l5 5L20 6.500', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'
 };
 const BASE = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']], CODED = [...BASE.slice(0, 4), ['code', 'โค้ด'], BASE[4]];
@@ -74,10 +75,15 @@ function show(B) {
   floor.position.y = B.low - .03;
   setAccent(TRADES[B.t].hot);
 }
+/** ปุ่มป้ายวนสามแบบ (จำไว้ข้ามบท): names ชื่อครบ, dots เหลือจุด แตะแล้วชื่อขึ้น, off ซ่อนหมด
+    จอมือถือเริ่มที่จุด จอใหญ่เริ่มที่ชื่อครบ */
+const phone = () => innerWidth < 700 || innerHeight < 500;
+const MARKS = { names: ['dots', 'tag', 'แสดงชื่อครบ', 'true'], dots: ['off', 'dots', 'แสดงเฉพาะจุด', 'mixed'], off: ['names', 'notag', 'ซ่อนป้ายและจุด', 'false'] };   // [แบบถัดไป, ไอคอน, คำบอก, aria-pressed]
+let marks = null;
 /** ระยะกล้องที่เห็นโมเดลทั้งชิ้นในกรอบสัดส่วน a */
 function frame(L, a, c = cam) {
   const [w, h] = L.view.size, at = new THREE.Vector3(...L.view.at), dir = new THREE.Vector3(...L.view.from).sub(at).normalize();
-  const d = Math.max(h, w / a) / 2 / Math.tan(c.fov * Math.PI / 360) * 1.12;
+  const d = Math.max(h, w / a) / 2 / Math.tan(c.fov * Math.PI / 360) * (c === cam && phone() ? 1.09 : 1.12);
   c.aspect = a; c.position.copy(at).addScaledVector(dir, d); c.lookAt(at); c.updateProjectionMatrix();
   return { at, d };
 }
@@ -124,14 +130,15 @@ function partShot(B, id) {
 /* ---------- หน้าบทเรียน ---------- */
 let ui = null;
 function lessonPage(t, L, chapter) {
+  if (isFull()) full(false);
   const T = TRADES[t], B = model(t, L), st = B.st;
   current = B; TABS = L.lab ? CODED : BASE;
   const ix = ready(t).findIndex(r => r.id === L.id), chs = T.chapters, own = ready(t)[ix].c;
   main.innerHTML = `<div class="lab">
     <section class="stage" aria-label="โมเดล 3 มิติ ${L.title}"><svg class="lines" aria-hidden="true"></svg><div class="tags"></div>
-      <div class="live" aria-hidden="true"></div><div class="hint">${L.hint || (innerWidth > 960 ? 'ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม' : 'ลากเพื่อหมุนโมเดล')}</div>
+      <div class="live" aria-hidden="true"></div><div class="hint">${L.hint || (innerWidth > 960 ? 'ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม' : 'ลากเพื่อหมุน แตะจุดเพื่อดูชื่อ')}</div>
       <p class="sig" lang="en">By KruFlag Peerakan</p>
-      <div class="tools"><button data-t="play" aria-label="หยุดภาพ">${icon(I.pause)}</button><button data-t="tag" aria-label="ป้ายชื่อ" aria-pressed="true">${icon(I.tag)}</button><button data-t="in" aria-label="ซูมเข้า">${icon(I.plus)}</button><button data-t="out" aria-label="ซูมออก">${icon(I.minus)}</button><button data-t="turn" aria-label="หมุน 45 องศา">${icon(I.turn)}</button><button data-t="home" aria-label="กลับมุมเดิม">${icon(I.home)}</button></div>${L.slide ? '<div class="pull"><button class="btn fill"></button><input type="range" min="0" max="100" aria-label="แยกส่วน"></div>' : ''}
+      <div class="tools"><button data-t="play" aria-label="หยุดภาพ">${icon(I.pause)}</button><button data-t="tag" aria-label="ป้ายชื่อ" aria-pressed="true">${icon(I.tag)}</button><button data-t="in" aria-label="ซูมเข้า">${icon(I.plus)}</button><button data-t="out" aria-label="ซูมออก">${icon(I.minus)}</button><button data-t="turn" aria-label="หมุน 45 องศา">${icon(I.turn)}</button><button data-t="home" aria-label="กลับมุมเดิม">${icon(I.home)}</button><button data-t="full" aria-label="เต็มหน้าจอ" title="เต็มหน้าจอ">${icon(I.full)}</button></div>${L.slide ? '<div class="pull"><button class="btn fill"></button><input type="range" min="0" max="100" aria-label="แยกส่วน"></div>' : ''}
     </section>
     <section class="strip" aria-label="เลือกบทเรียน"></section>
     <section class="panel"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" id="t-${k}" data-tab="${k}" aria-controls="body">${n}</button>`).join('')}</div>
@@ -139,7 +146,8 @@ function lessonPage(t, L, chapter) {
       <div class="foot"><span>${chs[own][0]} · บทที่ ${chs[own][1].findIndex(l => l[1] === L.id) + 1} จาก ${chs[own][1].length}</span><button class="btn" data-go="-1" aria-label="ย้อนกลับ">${icon(I.left)}</button><button class="btn fill" data-go="1">ถัดไป ${icon(I.right)}</button></div>
     </section></div>`;
   const stage = $('.stage'), body = $('#body');
-  ui = { t, L, B, st, stage, body, tab: '', step: 0, part: null, ans: [], chapter: chapter ?? own, tagsOn: true, live: '' };
+  ui = { t, L, B, st, stage, body, tab: '', step: 0, part: null, ans: [], chapter: chapter ?? own, marks: marks ?? (phone() ? 'dots' : 'names'), live: '' };
+  tagIcon();
 
   if (initGL()) {
     stage.prepend(gl.domElement); show(B); resize(); view(); watch.disconnect(); watch.observe(stage);
@@ -266,7 +274,8 @@ function pick(id, scroll) {
   const off = ui.part === id && ui.tab === 'parts';
   if (ui.tab !== 'parts') tab('parts');
   const p = ui.L.parts.find(p => p.id === id), to = typeof p.show === 'function' ? p.show(ui.st) : p.show; if (!off && to) { Object.assign(ui.st, to); sync(); }   // show: สลับไปมุมมองที่เห็นชิ้นนี้
-  mark(off ? null : id);
+  mark(off ? null : id); ui.peek = ui.part;
+  if (!off && isFull() && !ui.tags.some(g => g.p.id === id)) say(p.name);   // ชิ้นที่ไม่มีป้าย และไม่เห็นแผงคำอธิบาย
   $$('[data-p]').forEach(b => { const on = b.dataset.p === ui.part; b.setAttribute('aria-pressed', on); if (on && scroll && innerWidth > 960) b.scrollIntoView({ block: 'center' }); });
 }
 /** ชุดปุ่มและแถบเลื่อนตามรายการ list; get = ค่าที่คำนวณจากสถานะแทน key; คืนฟังก์ชันปรับหน้าจอให้ตรงกับสถานะ */
@@ -347,9 +356,30 @@ function playIcon() {
   const b = $('[data-t=play]'), on = ui.st.playing;
   b.innerHTML = icon(on ? I.pause : I.play); b.setAttribute('aria-label', on ? 'หยุดภาพ' : 'เล่นต่อ');
 }
+function tagIcon() {
+  const b = $('.tools [data-t=tag]'), [, i, t, on] = MARKS[ui.marks];
+  b.innerHTML = icon(I[i]); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', b.title = 'ป้ายชื่อ: ' + t);
+}
+/** ข้อความสั้นบนภาพ ขึ้นแล้วจางเอง */
+function say(t) { const h = $('.hint'); h.textContent = t; h.style.opacity = ''; h.classList.remove('msg'); void h.offsetWidth; h.classList.add('msg'); }
+/** เต็มหน้าจอ: เหลือโมเดลกับปุ่มบนภาพ ใช้ CSS เป็นหลัก แล้วขอเต็มจอจริงจากเบราว์เซอร์ถ้าให้ (iPhone ไม่ให้) */
+const isFull = () => !!ui?.stage.classList.contains('full');
+let fromY = 0;
+function full(on) {
+  if (on) fromY = scrollY;
+  ui.keep = performance.now() + 1500;   // เปลี่ยนขนาดภาพช่วงนี้ให้คงมุมที่หมุนไว้
+  ui.stage.classList.toggle('full', on); document.documentElement.classList.toggle('fulled', on);
+  $$('.top,.strip,.panel').forEach(e => e.inert = on);
+  const b = $('.tools [data-t=full]'), t = on ? 'ออกจากเต็มหน้าจอ' : 'เต็มหน้าจอ'; b.innerHTML = icon(on ? I.exit : I.full); b.setAttribute('aria-label', b.title = t);
+  if (on) { ui.stage.requestFullscreen?.().catch(() => {}); say('กดปุ่มมุมขวาล่างเพื่อออก'); }
+  else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); scrollTo(0, fromY); }
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isFull()) full(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && isFull()) full(false); });
 function tool(k, b) {
   if (k === 'play') { ui.st.playing = !ui.st.playing; playIcon(); }
-  if (k === 'tag') { ui.tagsOn = !ui.tagsOn; b.setAttribute('aria-pressed', ui.tagsOn); $('.tags').hidden = !ui.tagsOn; $('.lines').style.display = ui.tagsOn ? '' : 'none'; }
+  if (k === 'tag') { ui.marks = marks = MARKS[ui.marks][0]; ui.peek = null; tagIcon(); say(MARKS[ui.marks][2]); }
+  if (k === 'full') full(!isFull());
   if (!gl) return;
   const v = cam.position.clone().sub(orbit.target);
   if (k === 'in' || k === 'out') cam.position.copy(orbit.target).add(v.setLength(clamp(v.length() * (k === 'in' ? .82 : 1.22), orbit.minDistance, orbit.maxDistance)));
@@ -371,7 +401,10 @@ function resize() {
   gl.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, w < 700 ? 1.75 : 2));
   gl.setSize(w, h, false); res.value.set(w, h);
   const was = cam.aspect; cam.aspect = w / h; cam.updateProjectionMatrix();
-  if (Math.abs(was - cam.aspect) > .02) view();
+  if (Math.abs(was - cam.aspect) > .02) {
+    const v = cam.position.clone().sub(orbit.target); view();
+    if (ui.keep > performance.now()) { v.setLength(cam.position.distanceTo(orbit.target)); cam.position.copy(orbit.target).add(v); orbit.update(); }
+  }
   ui.tags?.forEach(g => g.w = 0);
 }
 const watch = new ResizeObserver(resize);
@@ -423,15 +456,20 @@ function tapToPick(el) {
     if (h?.no) return;
     if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 6) return;
     const id = partAt(e.clientX, e.clientY), set = id && ui.B.m.pick?.(id);
-    if (set) { Object.assign(ui.st, set); sync(); } else if (ui.L.parts.some(p => p.id === id)) pick(id, true);
+    if (set) { Object.assign(ui.st, set); sync(); return; }
+    if (ui.marks === 'dots') {   // แตะใกล้จุดไหนได้ชิ้นนั้น แม้มีชิ้นอื่นบังอยู่
+      const r = el.getBoundingClientRect(), far = g => g.ln.style.display === 'none' ? 1e9 : Math.hypot(g.ax - e.clientX + r.left, g.ay - e.clientY + r.top), g = ui.tags.reduce((a, b) => far(b) < far(a) ? b : a, ui.tags[0]);
+      if (g && far(g) < 18) return pick(g.p.id, true);
+    }
+    if (ui.L.parts.some(p => p.id === id)) pick(id, true);
   };
 }
 
 /* ป้ายชื่อเรียงสองข้างของภาพ แล้วลากเส้นไปหาชิ้นส่วน */
 const v3 = new THREE.Vector3();
 function layoutTags(snap) {
-  const W = ui.stage.clientWidth, H = ui.stage.clientHeight, small = W < 700, cols = [[], []];
-  const shown = g => { if (g.p.when && !g.p.when(ui.st)) return false; for (let o = g.host; o; o = o.parent) if (!o.visible) return false; return true; };
+  const W = ui.stage.clientWidth, H = ui.stage.clientHeight, small = W < 700, few = ui.marks !== 'names', off = ui.marks === 'off', cols = [[], []]; ui.stage.classList.toggle('few', few);
+  const shown = g => { if (g.p.when && g.p.id !== ui.part && !g.p.when(ui.st)) return false; for (let o = g.host; o; o = o.parent) if (!o.visible) return false; return true; };
   // เลือกข้างและลำดับใหม่เฉพาะเมื่อหมุนกล้องหรือมีป้ายหายไป ป้ายของชิ้นที่ขยับจึงอยู่กับที่
   const pose = cam.position.toArray().concat(W, H).map(v => v.toFixed(2)).join() + ui.tags.map(g => +shown(g)).join('') + ui.B.m.settled?.(), moved = pose !== ui.pose; ui.pose = pose;
   for (const g of ui.tags) {
@@ -442,11 +480,15 @@ function layoutTags(snap) {
     g.at(v3);
     v3.project(cam);
     g.ax = (v3.x + 1) / 2 * W; g.ay = (1 - v3.y) / 2 * H;
+    if (few) {   // เหลือแต่จุด เว้นชิ้นที่เลือกไว้
+      const on = g.p.id === (off ? ui.peek : ui.part); g.ln.style.display = on || !off ? '' : 'none'; g.b.style.visibility = on ? '' : 'hidden'; g.ln.firstChild.style.display = on ? '' : 'none';
+      if (!on) { g.ln.lastChild.setAttribute('cx', g.ax.toFixed(1)); g.ln.lastChild.setAttribute('cy', g.ay.toFixed(1)); continue; }
+    } else g.ln.firstChild.style.display = '';
     // เปลี่ยนข้างเมื่อข้ามกลางภาพมาชัดเจนแล้วเท่านั้น ป้ายจะได้ไม่กระโดดไปมา
     if (g.side == null || moved && Math.abs(g.ax - W / 2) > 24) g.side = g.ax < W / 2 ? 0 : 1;
     cols[g.side].push(g);
   }
-  const gap = Math.max(small ? 22 : 32, (ui.tags.find(g => g.h)?.h || 0) + 2), top = small ? 54 : 76, bot = H - (small ? 58 : 66) - (small && ui.pull ? 58 : 0), pad = small ? 6 : 14;
+  const gap = Math.max(small ? 22 : 32, (ui.tags.find(g => g.h)?.h || 0) + 2), top = small ? 54 : 76, bot = H - (small ? 62 : 66), pad = small ? 6 : 14;
   // ข้างที่แน่นเกินไป ย้ายป้ายที่อยู่ใกล้กลางที่สุดไปอีกข้าง
   const cap = Math.min(6, Math.max(1, Math.floor((bot - top) / gap) + 1));
   for (const s of [0, 1]) while (cols[s].length > cap && cols[1 - s].length < cap) { cols[s].sort((a, b) => Math.abs(a.ax - W / 2) - Math.abs(b.ax - W / 2)); const g = cols[s].shift(); g.side = 1 - s; cols[1 - s].push(g); }
@@ -458,7 +500,7 @@ function layoutTags(snap) {
   cols.forEach((c, s) => {
     c.sort((a, b) => moved ? a.ay - b.ay : a.rank - b.rank);
     const place = () => {
-      let y = top, lim = bot - s * 22; // ข้างขวาเว้นที่ให้แถบปุ่ม
+      let y = top, lim = bot - (small ? 0 : s * 22); // ข้างขวาเว้นที่ให้แถบปุ่ม
       c.forEach(g => { g.ty = Math.max(y, g.ay - 12); y = g.ty + gap; });
       for (let i = c.length - 1; i >= 0; i--) { c[i].ty = Math.min(c[i].ty, lim); lim = c[i].ty - gap; }
     };
@@ -499,7 +541,7 @@ function loop(now) {
   orbit.update();
   gl.render(scene, cam);
   if (!low && (slow = dt > .04 ? slow + dt : Math.max(0, slow - dt * 2)) > 2) { low = true; sun.castShadow = false; resize(); }
-  if (ui.tagsOn) layoutTags();
+  layoutTags();
 }
 
 /* ---------- เส้นทาง: /chang/<ช่าง>/#<รหัสบท> ---------- */
