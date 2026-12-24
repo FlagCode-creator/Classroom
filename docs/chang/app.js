@@ -473,7 +473,7 @@ window.changShot = async (t, id) => { const L = await lesson(t, id); initGL(); r
 // ฉลากบนโมเดลวาดด้วยฟอนต์ของเว็บ จึงรอฟอนต์ก่อน แต่ไม่เกิน 2.5 วินาที ระหว่างนั้นโหลดบทไปพร้อมกัน
 const first = location.hash.slice(1);
 if (ready(trade).some(r => r.id === first) || !first) lesson(trade, first || ready(trade)[0].id).catch(() => {});
-const fonts = Promise.all(['700 40px Kanit', '600 40px "IBM Plex Sans Thai"'].map(f => document.fonts.load(f, 'กA'))).catch(() => {});
+const fonts = Promise.all(['600 40px Kanit', '700 40px Kanit', '500 40px "IBM Plex Sans Thai"', '600 40px "IBM Plex Sans Thai"', '700 40px "IBM Plex Sans Thai"'].map(f => document.fonts.load(f, 'กA'))).catch(() => {});
 await Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]);
 await route();
 // การ์ดจอเตรียมผิววัสดุครั้งแรกใช้เวลา ให้เสร็จก่อนแล้วค่อยเปิดม่าน

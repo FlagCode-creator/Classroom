@@ -304,14 +304,28 @@ export function dots(parent, n, r, color) {
     }
   };
 }
-/** พื้นผิวจากภาพที่วาดด้วย canvas */
+/** Safari บน iOS 26.5 วาดข้อความไทยที่จัดกึ่งกลางหรือชิดขวาเป็นชิดซ้าย (WebKit 316235) แต่วัดความกว้างถูก จึงคำนวณตำแหน่งเองแล้ววาดชิดซ้ายเสมอ */
+export function steady(g) {
+  const fill = g.fillText.bind(g);
+  g.fillText = (s, x, y) => {
+    const a = g.textAlign, k = a === 'center' ? .5 : a === 'right' || a === 'end' ? 1 : 0;
+    if (!k) return fill(s, x, y);
+    const w = g.measureText(s).width; g.textAlign = 'left'; fill(s, x - w * k, y); g.textAlign = a;
+  };
+  return g;
+}
+/** พื้นผิวจากภาพที่วาดด้วย canvas; ถ้าฟอนต์ยังโหลดไม่เสร็จตอนวาด จะวาดซ้ำให้เองเมื่อโหลดเสร็จ */
 export function paint(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  const t = new THREE.CanvasTexture(c), g = c.getContext('2d');
+  const t = new THREE.CanvasTexture(c), g = steady(c.getContext('2d'));
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  const redraw = (...a) => { g.clearRect(0, 0, w, h); draw(g, w, h, ...a); t.needsUpdate = true; };
+  let last, wait = false;
+  const redraw = (...a) => {
+    last = a; g.clearRect(0, 0, w, h); draw(g, w, h, ...a); t.needsUpdate = true;
+    if (!wait && document.fonts?.status === 'loading') { wait = true; document.fonts.ready.then(() => { wait = false; redraw(...last); }); }
+  };
   redraw();
   return { tex: t, redraw };
 }
