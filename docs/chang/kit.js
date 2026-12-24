@@ -133,6 +133,8 @@ export function highlight(root, part) {
 export const partOf = o => { while (o) { if (o.userData.part) return o.userData.part; o = o.parent; } return null; };
 
 /** เพิ่มชิ้นงานลงใน parent; opt: at, rot, part, hull (เส้นขอบ), shadow */
+/** ink.later = true: จดไว้ว่าชิ้นไหนต้องมีเส้นขอบ แล้วให้คนรวมชิ้นสร้างทีเดียว */
+export const ink = { later: false };
 export function add(parent, geo, material, opt = {}) {
   const m = typeof material === 'number' ? mat(material) : material;
   return place(parent, new THREE.Mesh(geo, m), opt);
@@ -144,7 +146,8 @@ function place(parent, mesh, opt) {
   if (opt.part) mesh.userData.part = opt.part;
   mesh.castShadow = opt.shadow ?? !clear;
   mesh.receiveShadow = !clear;
-  if (opt.hull ?? !clear) {
+  if ((opt.hull ?? !clear) && ink.later) mesh.userData.ink = true;
+  else if (opt.hull ?? !clear) {
     const g = hullGeo(mesh.geometry), h = mesh.isInstancedMesh ? new THREE.InstancedMesh(g, INK, mesh.count) : new THREE.Mesh(g, INK);
     if (mesh.isInstancedMesh) { h.instanceMatrix = mesh.instanceMatrix; h.boundingSphere = mesh.boundingSphere; }
     h.userData.hull = true; h.raycast = () => {};
@@ -173,7 +176,7 @@ export function group(parent, opt = {}) {
 const shapes = new Map();
 const memo = (key, make) => { if (!shapes.has(key)) shapes.set(key, make()); return shapes.get(key); };
 /** ผิวโค้งเรียบต่อกัน แต่มุมที่หักเกินกำหนดยังคม */
-function crease(geo, deg = 40) {
+export function crease(geo, deg = 40) {
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = p.count, F = new Float32Array(n), U = new Float32Array(n), N = new Float32Array(n * 3), at = new Map(), lim = Math.cos(deg * D);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (let i = 0; i < n; i += 3) {

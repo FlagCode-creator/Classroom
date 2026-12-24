@@ -199,3 +199,6 @@ main>.err{position:static;flex:1;gap:14px;justify-items:center;min-height:50vh}
 .tapbar{display:flex;align-items:center;gap:8px;min-height:58px;padding:6px 12px;border:1.5px solid var(--line);border-top:0;border-radius:0 0 12px 12px}
 .tapbar p{margin:0;color:var(--mut)}.tapbar span{flex:1;line-height:1.3}.tapbar output{min-width:76px;text-align:center;font-weight:700;color:var(--acc)}
 .tapbar button{flex:none;width:44px;height:44px;border:1.5px solid var(--acc);border-radius:10px;background:none;color:var(--acc);font-size:1.3rem;line-height:1;cursor:pointer}
+.pull{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:12px;width:min(420px,calc(100% - 310px));padding:0 14px 0 0;background:var(--panel);border:1.5px solid var(--line);border-radius:11px}
+.pull .btn{flex:none;min-width:112px;height:44px;margin:0;border-radius:9px}.pull input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--acc)}
+@media (max-width:960px){.pull{left:8px;right:8px;bottom:54px;width:auto}.pull .btn{height:40px;min-width:100px}.pull input{height:40px}}

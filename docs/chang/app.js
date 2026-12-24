@@ -131,7 +131,7 @@ function lessonPage(t, L, chapter) {
     <section class="stage" aria-label="โมเดล 3 มิติ ${L.title}"><svg class="lines" aria-hidden="true"></svg><div class="tags"></div>
       <div class="live" aria-hidden="true"></div><div class="hint">${L.hint || (innerWidth > 960 ? 'ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม' : 'ลากเพื่อหมุนโมเดล')}</div>
       <p class="sig" lang="en">By KruFlag Peerakan</p>
-      <div class="tools"><button data-t="play" aria-label="หยุดภาพ">${icon(I.pause)}</button><button data-t="tag" aria-label="ป้ายชื่อ" aria-pressed="true">${icon(I.tag)}</button><button data-t="in" aria-label="ซูมเข้า">${icon(I.plus)}</button><button data-t="out" aria-label="ซูมออก">${icon(I.minus)}</button><button data-t="turn" aria-label="หมุน 45 องศา">${icon(I.turn)}</button><button data-t="home" aria-label="กลับมุมเดิม">${icon(I.home)}</button></div>
+      <div class="tools"><button data-t="play" aria-label="หยุดภาพ">${icon(I.pause)}</button><button data-t="tag" aria-label="ป้ายชื่อ" aria-pressed="true">${icon(I.tag)}</button><button data-t="in" aria-label="ซูมเข้า">${icon(I.plus)}</button><button data-t="out" aria-label="ซูมออก">${icon(I.minus)}</button><button data-t="turn" aria-label="หมุน 45 องศา">${icon(I.turn)}</button><button data-t="home" aria-label="กลับมุมเดิม">${icon(I.home)}</button></div>${L.slide ? '<div class="pull"><button class="btn fill"></button><input type="range" min="0" max="100" aria-label="แยกส่วน"></div>' : ''}
     </section>
     <section class="strip" aria-label="เลือกบทเรียน"></section>
     <section class="panel"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" id="t-${k}" data-tab="${k}" aria-controls="body">${n}</button>`).join('')}</div>
@@ -161,6 +161,11 @@ function lessonPage(t, L, chapter) {
     const i = (TABS.findIndex(x => x[0] === ui.tab) + d + TABS.length) % TABS.length; tab(TABS[i][0]); $('#t-' + ui.tab).focus();
   };
   $('.tools').onclick = e => { const b = e.target.closest('button'); if (b) tool(b.dataset.t, b); };
+  if (L.slide) {   // แถบแยกส่วนบนภาพ ใช้ได้จากทุกแท็บ
+    const c = L.controls.find(c => c.key === L.slide), [b, r] = $('.pull').children, go = v => { set(c, v); sync(); };
+    b.onclick = () => go(st[c.key] > 50 ? 0 : 100); r.oninput = () => go(+r.value);
+    ui.pull = () => { const v = st[c.key], t = v > 50 ? 'ประกอบคืน' : 'แยกส่วน'; if (+r.value !== v) r.value = v; if (b.textContent !== t) b.textContent = t; };
+  }
   $('.foot').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); };
   strip();
   playIcon();
@@ -260,7 +265,7 @@ function mark(id) {
 function pick(id, scroll) {
   const off = ui.part === id && ui.tab === 'parts';
   if (ui.tab !== 'parts') tab('parts');
-  const p = ui.L.parts.find(p => p.id === id); if (!off && p.show) { Object.assign(ui.st, p.show); sync(); }   // show: สลับไปมุมมองที่เห็นชิ้นนี้
+  const p = ui.L.parts.find(p => p.id === id), to = typeof p.show === 'function' ? p.show(ui.st) : p.show; if (!off && to) { Object.assign(ui.st, to); sync(); }   // show: สลับไปมุมมองที่เห็นชิ้นนี้
   mark(off ? null : id);
   $$('[data-p]').forEach(b => { const on = b.dataset.p === ui.part; b.setAttribute('aria-pressed', on); if (on && scroll && innerWidth > 960) b.scrollIntoView({ block: 'center' }); });
 }
@@ -378,10 +383,11 @@ function tapToPick(el) {
   let p0 = null, held = null;
   const seen = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
   const aim = (x, y) => { const r = el.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), cam); };
-  const partAt = (x, y) => { aim(x, y); const h = ray.intersectObject(ui.B.root, true).find(h => h.object.isMesh && seen(h.object) && partOf(h.object)); return h && partOf(h.object); };
+  let hit = null;
+  const partAt = (x, y) => { aim(x, y); const h = ray.intersectObject(ui.B.root, true).find(h => h.object.isMesh && seen(h.object) && partOf(h.object)); hit = h?.object; return h && partOf(h.object); };
   const plane = new THREE.Plane(), hand = new THREE.Vector3();
   const free = () => { clearTimeout(held?.wait); held = null; orbit.enabled = true; el.style.cursor = ''; ui.stage?.classList.remove('busy'); };
-  const begin = () => { if (!held.D.start(held.id)) { held.no = true; sync(); return false; } held.on = true; el.style.cursor = 'grabbing'; ui.stage.classList.toggle('busy', !!held.D.hold); return true; };
+  const begin = () => { if (!held.D.start(held.id, held.obj)) { held.no = true; sync(); return false; } held.on = true; el.style.cursor = 'grabbing'; ui.stage.classList.toggle('busy', !!held.D.hold); return true; };
   el.oncontextmenu = e => e.preventDefault();   // กดค้างบนมือถือไม่ให้เมนูเด้ง
   el.onpointerdown = e => {
     if (held) return;
@@ -391,7 +397,7 @@ function tapToPick(el) {
     const near = D.grab ?? (e.pointerType === 'touch' ? 14 : 0);   // grab: ระยะพลาดที่ยอมให้ เป็นพิกเซล
     for (const [x, y] of near ? [[0, 0], [0, -.5], [.5, 0], [-.5, 0], [0, .5], [0, -1], [1, 0], [-1, 0], [0, 1]] : [[0, 0]]) {
       const id = partAt(p0[0] + x * near, p0[1] + y * near);
-      if (id && D.can(id)) { held = { id, D, pid: e.pointerId }; if (D.hold?.()) held.wait = setTimeout(() => held && !held.on && !held.no && begin(), 200); /* hold: กดค้างแล้วเริ่มเลยโดยไม่ต้องลาก */ orbit.enabled = false; $('.hint').style.opacity = 0; break; }
+      if (id && D.can(id)) { held = { id, obj: hit, D, pid: e.pointerId }; if (D.hold?.()) held.wait = setTimeout(() => held && !held.on && !held.no && begin(), 200); /* hold: กดค้างแล้วเริ่มเลยโดยไม่ต้องลาก */ orbit.enabled = false; $('.hint').style.opacity = 0; break; }
     }
   };
   el.onpointermove = e => {
@@ -425,7 +431,7 @@ function tapToPick(el) {
 const v3 = new THREE.Vector3();
 function layoutTags(snap) {
   const W = ui.stage.clientWidth, H = ui.stage.clientHeight, small = W < 700, cols = [[], []];
-  const shown = g => { for (let o = g.host; o; o = o.parent) if (!o.visible) return false; return true; };
+  const shown = g => { if (g.p.when && !g.p.when(ui.st)) return false; for (let o = g.host; o; o = o.parent) if (!o.visible) return false; return true; };
   // เลือกข้างและลำดับใหม่เฉพาะเมื่อหมุนกล้องหรือมีป้ายหายไป ป้ายของชิ้นที่ขยับจึงอยู่กับที่
   const pose = cam.position.toArray().concat(W, H).map(v => v.toFixed(2)).join() + ui.tags.map(g => +shown(g)).join('') + ui.B.m.settled?.(), moved = pose !== ui.pose; ui.pose = pose;
   for (const g of ui.tags) {
@@ -440,7 +446,7 @@ function layoutTags(snap) {
     if (g.side == null || moved && Math.abs(g.ax - W / 2) > 24) g.side = g.ax < W / 2 ? 0 : 1;
     cols[g.side].push(g);
   }
-  const gap = Math.max(small ? 22 : 32, (ui.tags.find(g => g.h)?.h || 0) + 2), top = small ? 54 : 76, bot = H - (small ? 58 : 66), pad = small ? 6 : 14;
+  const gap = Math.max(small ? 22 : 32, (ui.tags.find(g => g.h)?.h || 0) + 2), top = small ? 54 : 76, bot = H - (small ? 58 : 66) - (small && ui.pull ? 58 : 0), pad = small ? 6 : 14;
   // ข้างที่แน่นเกินไป ย้ายป้ายที่อยู่ใกล้กลางที่สุดไปอีกข้าง
   const cap = Math.min(6, Math.max(1, Math.floor((bot - top) / gap) + 1));
   for (const s of [0, 1]) while (cols[s].length > cap && cols[1 - s].length < cap) { cols[s].sort((a, b) => Math.abs(a.ax - W / 2) - Math.abs(b.ax - W / 2)); const g = cols[s].shift(); g.side = 1 - s; cols[1 - s].push(g); }
@@ -483,12 +489,13 @@ function loop(now) {
   if (!ui || document.hidden) return;
   const { L, st, B } = ui;
   L.tick?.(st, dt);
-  ui.lab?.paint();
+  ui.lab?.paint(); ui.pull?.();
   const live = L.live(st);
   if (live !== ui.live) $('.live').innerHTML = ui.live = live;
   if ((ui.tab === 'controls' || ui.tab === 'overview') && st.playing && ++tick % 6 === 0 && L.tick) sync();
   if (!gl) return;
   B.m.update(dt);
+  if (B.m.eye) { const y = B.m.eye() - orbit.target.y; orbit.target.y += y; cam.position.y += y; }   // โมเดลที่สูงต่ำเปลี่ยนได้ ให้กล้องเลื่อนตาม
   orbit.update();
   gl.render(scene, cam);
   if (!low && (slow = dt > .04 ? slow + dt : Math.max(0, slow - dt * 2)) > 2) { low = true; sun.castShadow = false; resize(); }
