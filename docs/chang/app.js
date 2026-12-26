@@ -12,8 +12,8 @@ const I = {
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', exit: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   pause: 'M8 5v14M16 5v14', play: 'M7 4l13 8-13 8z', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', ok: 'M4 12.500l5 5L20 6.500', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'
 };
-const BASE = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']], CODED = [...BASE.slice(0, 4), ['code', 'โค้ด'], BASE[4]];
-let TABS = BASE;   // บทที่มี L.lab มีแท็บโค้ดเพิ่ม
+const BASE = [['overview', 'ภาพรวม'], ['parts', 'ชิ้นส่วน'], ['steps', 'ขั้นตอน'], ['controls', 'ปรับค่า'], ['quiz', 'ทดสอบ']], CODED = [...BASE.slice(0, 4), ['code', 'โค้ด'], BASE[4]], GAMED = [...BASE.slice(0, 4), ['hunt', 'เกม'], BASE[4]];
+let TABS = BASE;   // บทที่มี L.lab มีแท็บโค้ดเพิ่ม บทที่มี L.hunt มีแท็บเกมเพิ่ม
 
 
 /* ---------- ฉาก 3 มิติ ---------- */
@@ -130,9 +130,9 @@ function partShot(B, id) {
 /* ---------- หน้าบทเรียน ---------- */
 let ui = null;
 function lessonPage(t, L, chapter) {
-  if (isFull()) full(false);
+  ui?.lab?.leave(); if (isFull()) full(false);
   const T = TRADES[t], B = model(t, L), st = B.st;
-  current = B; TABS = L.lab ? CODED : BASE;
+  current = B; TABS = L.lab ? CODED : L.hunt ? GAMED : BASE;
   const ix = ready(t).findIndex(r => r.id === L.id), chs = T.chapters, own = ready(t)[ix].c;
   main.innerHTML = `<div class="lab">
     <section class="stage" aria-label="โมเดล 3 มิติ ${L.title}"><svg class="lines" aria-hidden="true"></svg><div class="tags"></div>
@@ -228,7 +228,7 @@ function tab(k) {
   $$('.tabs button').forEach(b => { const on = b.dataset.tab === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   body.setAttribute('aria-labelledby', 't-' + k);
   if (k !== 'parts') mark(null);
-  if (k === 'overview') { body.innerHTML = `<h2>${L.title}</h2><p class="en" lang="en">${L.en}</p>${L.lab ? L.overview.replace('</p>', '</p><p><button class="btn fill" data-tab="code">ลองเขียนโค้ดเอง</button></p>') : L.overview}`; body.onclick = e => { const b = e.target.closest('[data-tab],[data-zoom]'); if (b?.dataset.tab) tab(b.dataset.tab); else if (b) { const f = b.previousElementSibling; zoom($('[data-live]', f) || f); } }; }
+  if (k === 'overview') { body.innerHTML = `<h2>${L.title}</h2><p class="en" lang="en">${L.en}</p>${L.lab ? L.overview.replace('</p>', '</p><p><button class="btn fill" data-tab="code">ลองเขียนโค้ดเอง</button></p>') : L.hunt ? L.overview.replace('</p>', '</p><p><button class="btn fill" data-tab="hunt">เล่นเกมหาชิ้นส่วน</button></p>') : L.overview}`; body.onclick = e => { const b = e.target.closest('[data-tab],[data-zoom]'); if (b?.dataset.tab) tab(b.dataset.tab); else if (b) { const f = b.previousElementSibling; zoom($('[data-live]', f) || f); } }; }
   if (k === 'parts') {
     body.innerHTML = `<p class="note">แตะรายการเพื่อดูว่าชิ้นนั้นอยู่ตรงไหนในโมเดล</p><ul class="plist">${L.parts.map(p => `<li><button data-p="${p.id}" aria-pressed="false">${gl ? `<img alt="" src="${partShot(ui.B, p.id)}">` : ''}<span><b>${p.name} <small lang="en">${p.en}</small></b><span>${p.text}</span></span></button></li>`).join('')}</ul>`;
     body.onclick = e => { const b = e.target.closest('[data-p]'); if (b) pick(b.dataset.p); };
@@ -240,6 +240,7 @@ function tab(k) {
   }
   if (k === 'controls') controls();
   if (k === 'code') codeLab();
+  if (k === 'hunt') hunt();
   if (k === 'quiz') quiz();
   body.scrollTop = 0;
   sync(); foot();
@@ -257,6 +258,19 @@ async function codeLab() {
   const M = await import('./code-lab.js').catch(() => null); if (ui !== me || ui.tab !== 'code' || ui.lab) return;
   if (!M) { body.innerHTML = '<p><b>โหลดห้องลองโค้ดไม่สำเร็จ</b> ตรวจอินเทอร์เน็ตแล้วกดแท็บโค้ดอีกครั้ง</p>'; return; }
   ui.lab = M.mount({ body, L, st, key: B.key, panel, play() { st.playing = true; playIcon(); } });
+}
+async function hunt() {
+  const me = ui, { body, L, st, B, stage } = ui; body.innerHTML = '<p class="note">กำลังเปิดเกม</p>';
+  if (!gl) { body.innerHTML = '<p>เกมนี้ต้องใช้ภาพ 3 มิติ ซึ่งเครื่องนี้แสดงไม่ได้</p>'; return; }
+  const M = await import('./hunt.js').catch(() => null); if (ui !== me || ui.tab !== 'hunt' || ui.lab) return;
+  if (!M) { body.innerHTML = '<p><b>โหลดเกมไม่สำเร็จ</b> ตรวจอินเทอร์เน็ตแล้วกดแท็บเกมอีกครั้ง</p>'; return; }
+  const kept = ui.marks;
+  ui.lab = M.mount({
+    body, stage, L, st, key: B.key, small: phone(),
+    show(id, named) { mark(id); me.peek = named ? id : null; },
+    begin(wide) { B.m.reset?.(); me.marks = 'off'; if (wide !== isFull()) full(wide); me.keep = 0; resize(); view(); },
+    finish() { me.marks = kept; if (isFull()) full(false); me.keep = 0; resize(); view(); }
+  });
 }
 function step(i) {
   ui.step = i;
@@ -393,6 +407,9 @@ function view() {
   const { at, d } = frame(ui.L, cam.aspect);
   const lim = (ui.L.view.turn || 1e9) * Math.PI / 180;
   orbit.minAzimuthAngle = -lim; orbit.maxAzimuthAngle = lim;
+  // เกมมีแถบคำถามบังขอบบน จึงถอยกล้องและเลื่อนภาพลงให้เห็นชิ้นบนสุด จอแนวตั้งมีที่เหลือ จึงเข้าใกล้ให้แตะง่าย
+  const g = ui.lab?.hunting, H = ui.stage.clientHeight; if (g) cam.position.sub(at).multiplyScalar(cam.aspect > .8 ? 1.18 : .86).add(at);
+  if (g && cam.aspect > .8) { cam.setViewOffset(ui.stage.clientWidth, H, 0, -Math.min(44, H * .08), ui.stage.clientWidth, H); } else cam.clearViewOffset();
   orbit.target.copy(at); orbit.minDistance = d * .3; orbit.maxDistance = d * 1.8; orbit.update();
 }
 function resize() {
@@ -425,7 +442,7 @@ function tapToPick(el) {
   el.onpointerdown = e => {
     if (held) return;
     p0 = [e.clientX, e.clientY];
-    const D = ui.B.m.drag; if (!D) return;
+    const D = ui.B.m.drag; if (!D || ui.lab?.hunting) return;   // ระหว่างเกม ลาก = หมุนรถอย่างเดียว
     // นิ้วใหญ่กว่าชิ้นเล็ก จึงลองจุดรอบ ๆ ด้วย
     const near = D.grab ?? (e.pointerType === 'touch' ? 14 : 0);   // grab: ระยะพลาดที่ยอมให้ เป็นพิกเซล
     for (const [x, y] of near ? [[0, 0], [0, -.5], [.5, 0], [-.5, 0], [0, .5], [0, -1], [1, 0], [-1, 0], [0, 1]] : [[0, 0]]) {
@@ -455,6 +472,7 @@ function tapToPick(el) {
     }
     if (h?.no) return;
     if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 6) return;
+    if (ui.lab?.hunting) return ui.lab.tap((x, y) => partAt(e.clientX + x, e.clientY + y), e.pointerType === 'touch' ? 14 : 5);
     const id = partAt(e.clientX, e.clientY), set = id && ui.B.m.pick?.(id);
     if (set) { Object.assign(ui.st, set); sync(); return; }
     if (ui.marks === 'dots') {   // แตะใกล้จุดไหนได้ชิ้นนั้น แม้มีชิ้นอื่นบังอยู่
@@ -531,7 +549,7 @@ function loop(now) {
   if (!ui || document.hidden) return;
   const { L, st, B } = ui;
   L.tick?.(st, dt);
-  ui.lab?.paint(); ui.pull?.();
+  ui.lab?.paint(dt); ui.pull?.();
   const live = L.live(st);
   if (live !== ui.live) $('.live').innerHTML = ui.live = live;
   if ((ui.tab === 'controls' || ui.tab === 'overview') && st.playing && ++tick % 6 === 0 && L.tick) sync();

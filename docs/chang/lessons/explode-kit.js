@@ -97,7 +97,7 @@ export const stage = ({ view: VIEW, make, paint: PAINT, inside, turn = () => 0 }
 export function lesson({ LIST, SHOW, PAINT, tagged, skin, seen = [], lamp }) {
   const parts = Object.entries(LIST).flatMap(([g, l]) => l.map(p => ({ ...p, key: 1, grp: g, when: st => tagged(st, p.id), show: st => (st.show !== 'all' && st.show !== g || g !== skin && st.e < 60 && !seen.includes(p.id)) && { e: Math.max(st.e, 100), show: g } })));
   return {
-    parts, slide: 'e', hint: 'ลากชิ้นส่วนออกมาได้ ลากที่ว่างเพื่อหมุน', live_: {}, leaveSteps: { auto: 'off' },
+    parts, hunt: { show: SHOW, ids: g => parts.filter(p => g === 'all' || p.grp === g).map(p => p.id) }, slide: 'e', hint: 'ลากชิ้นส่วนออกมาได้ ลากที่ว่างเพื่อหมุน', live_: {}, leaveSteps: { auto: 'off' },
     state: { e: 0, show: 'all', auto: 'off', paint: Object.keys(PAINT)[0], lamp: 'off', t: 0, last: '' },
     tick(st, dt) { if (!st.playing || st.auto !== 'on') return; st.t += dt; st.e = Math.round(50 - 50 * Math.cos(st.t * .7)); },
     live: st => `<b>${st.e === 0 ? 'ประกอบครบ' : st.e === 100 ? 'แยกครบทุกชิ้น' : `แยกแล้ว ${st.e}%`}</b><span>${SHOW[st.show]} ${st.show === 'all' ? parts.length : LIST[st.show].length} ชิ้นส่วน</span>`,
